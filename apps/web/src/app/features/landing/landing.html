@@ -1,0 +1,51 @@
+<header class="top">
+  <a class="brand" routerLink="/">
+    <img src="favicon.svg" alt="" width="24" height="24" />
+    VulnBoard
+  </a>
+  <a class="btn" routerLink="/login">Sign in</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Scanner output in. Fixed vulnerabilities out.</h1>
+    <p class="lead">
+      VulnBoard turns the JSON your scanners produce into one de-duplicated list, then tracks every
+      finding to a fix, an accepted risk or a false positive, against a deadline set by its
+      severity.
+    </p>
+    <div class="cta">
+      <a class="btn primary" routerLink="/login">Open the demo</a>
+      <a class="btn" href="https://github.com/Kinetic-Sameer/vulnboard">Source on GitHub</a>
+    </div>
+  </section>
+
+  <section class="steps" aria-labelledby="how">
+    <h2 id="how">How it works</h2>
+    <ol>
+      @for (step of steps; track step.title; let i = $index) {
+        <li class="card">
+          <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.text }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="secure" aria-labelledby="secure">
+    <div>
+      <h2 id="secure">Built like it holds your worst secrets</h2>
+      <p class="muted">Because a vulnerability tracker does.</p>
+    </div>
+    <ul>
+      @for (item of safeguards; track item) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+  </section>
+</main>
+
+<footer class="muted">
+  Angular 22 with server-side rendering, Node.js, PostgreSQL and a React micro-frontend.
+</footer>

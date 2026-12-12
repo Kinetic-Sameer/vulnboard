@@ -1,0 +1,145 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Findings</h1>
+      @if (results.value(); as r) {
+        <p>
+          {{ r.total }} {{ r.total === 1 ? 'finding' : 'findings'
+          }}{{ hasFilters() ? ' match these filters' : '' }}
+        </p>
+      }
+    </div>
+    <form
+      class="search"
+      role="search"
+      (submit)="$event.preventDefault(); setParams({ q: $any(qBox).value || null })"
+    >
+      <label>
+        <span class="sr-only">Search findings</span>
+        <input #qBox type="search" placeholder="Title, package, CVE or rule" [value]="q() ?? ''" />
+      </label>
+      <button class="btn" type="submit">Search</button>
+    </form>
+  </div>
+
+  <div class="filters card">
+    <fieldset>
+      <legend>Severity</legend>
+      @for (s of severities; track s) {
+        <label class="chip" [class.on]="selectedSeverities().includes(s)">
+          <input
+            type="checkbox"
+            [checked]="selectedSeverities().includes(s)"
+            (change)="toggle('severity', s)"
+          />
+          {{ severityLabels[s] }}
+        </label>
+      }
+    </fieldset>
+    <fieldset>
+      <legend>Status</legend>
+      @for (s of statuses; track s) {
+        <label class="chip" [class.on]="selectedStatuses().includes(s)">
+          <input
+            type="checkbox"
+            [checked]="selectedStatuses().includes(s)"
+            (change)="toggle('status', s)"
+          />
+          {{ statusLabels[s] }}
+        </label>
+      }
+    </fieldset>
+    <div class="row">
+      <label class="chip" [class.on]="overdue() === 'true'">
+        <input
+          type="checkbox"
+          [checked]="overdue() === 'true'"
+          (change)="setParams({ overdue: overdue() === 'true' ? null : 'true' })"
+        />
+        Overdue only
+      </label>
+      <label class="sort">
+        Sort by
+        <select
+          [value]="sort() ?? 'severity'"
+          (change)="setParams({ sort: $any($event.target).value })"
+        >
+          <option value="severity">Severity</option>
+          <option value="due">Due date</option>
+          <option value="recent">Last seen</option>
+        </select>
+      </label>
+      @if (hasFilters()) {
+        <button class="btn small ghost" type="button" (click)="clear()">Clear filters</button>
+      }
+    </div>
+  </div>
+
+  @if (results.error()) {
+    <p class="alert error" role="alert">Findings could not be loaded. Refresh to try again.</p>
+  }
+
+  <div class="card table-wrap" [attr.aria-busy]="results.isLoading()">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Severity</th>
+          <th scope="col">Finding</th>
+          <th scope="col">Status</th>
+          <th scope="col">Owner</th>
+          <th scope="col">Due</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of results.value()?.items ?? []; track f.id) {
+          <tr>
+            <td><vb-severity [severity]="f.severity" [score]="f.cvssScore" /></td>
+            <td>
+              <a class="title" [routerLink]="[f.id]">{{ f.title }}</a>
+              <div class="sub mono">
+                {{ f.source | sourceLabel }} | {{ f.component ?? f.location }}
+              </div>
+            </td>
+            <td>{{ f.status | statusLabel }}</td>
+            <td>{{ f.assignee?.name ?? '-' }}</td>
+            <td [class.late]="f.overdue">
+              @if (f.resolvedAt) {
+                <span class="muted">closed</span>
+              } @else if (f.dueAt) {
+                {{ f.dueAt | relative }}
+              }
+            </td>
+          </tr>
+        } @empty {
+          @if (!results.isLoading()) {
+            <tr>
+              <td colspan="5" class="muted empty">No findings match. Try clearing a filter.</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pageCount() > 1) {
+    <nav class="pager" aria-label="Pages">
+      <button
+        class="btn small"
+        type="button"
+        [disabled]="pageNumber() <= 1"
+        (click)="goToPage(pageNumber() - 1)"
+      >
+        Previous
+      </button>
+      <span>Page {{ pageNumber() }} of {{ pageCount() }}</span>
+      <button
+        class="btn small"
+        type="button"
+        [disabled]="pageNumber() >= pageCount()"
+        (click)="goToPage(pageNumber() + 1)"
+      >
+        Next
+      </button>
+    </nav>
+  }
+</div>

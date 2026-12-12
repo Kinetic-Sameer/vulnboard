@@ -1,0 +1,168 @@
+<div class="page">
+  <a class="back" routerLink="..">Back to findings</a>
+
+  @if (finding.error()) {
+    <p class="alert error" role="alert">
+      This finding could not be loaded. It may have been removed.
+    </p>
+  }
+
+  @if (finding.value(); as f) {
+    <header class="head">
+      <div class="badges">
+        <vb-severity [severity]="f.severity" [score]="f.cvssScore" />
+        <span class="status">{{ f.status | statusLabel }}</span>
+        @if (f.overdue) {
+          <span class="late">Overdue</span>
+        }
+      </div>
+      <h1>{{ f.title }}</h1>
+    </header>
+
+    <div class="layout">
+      <div class="main">
+        <section class="card block">
+          <h2>Details</h2>
+          <dl class="facts">
+            <dt>Source</dt>
+            <dd>{{ f.source | sourceLabel }}</dd>
+            <dt>Rule</dt>
+            <dd class="mono">{{ f.ruleId }}</dd>
+            @if (f.cve) {
+              <dt>CVE</dt>
+              <dd class="mono">{{ f.cve }}</dd>
+            }
+            @if (cweUrl(); as url) {
+              <dt>Weakness</dt>
+              <dd>
+                <a [href]="url" target="_blank" rel="noopener noreferrer">{{ f.cwe }}</a>
+              </dd>
+            }
+            @if (f.component) {
+              <dt>Component</dt>
+              <dd class="mono">{{ f.component }}</dd>
+            }
+            @if (f.location) {
+              <dt>Location</dt>
+              <dd class="mono">{{ f.location }}</dd>
+            }
+            @if (f.fixAvailable) {
+              <dt>Fix</dt>
+              <dd class="mono">{{ f.fixAvailable }}</dd>
+            }
+            <dt>First seen</dt>
+            <dd>{{ f.firstSeen | date: 'd MMM y, HH:mm' }}</dd>
+            <dt>Last seen</dt>
+            <dd>{{ f.lastSeen | relative }}</dd>
+            @if (f.dueAt && !f.resolvedAt) {
+              <dt>Due</dt>
+              <dd [class.late]="f.overdue">
+                {{ f.dueAt | date: 'd MMM y' }} ({{ f.dueAt | relative }})
+              </dd>
+            }
+            @if (f.resolvedAt) {
+              <dt>Closed</dt>
+              <dd>{{ f.resolvedAt | date: 'd MMM y' }}</dd>
+            }
+          </dl>
+          @if (f.description) {
+            <h3>Description</h3>
+            <p class="desc">{{ f.description }}</p>
+          }
+        </section>
+
+        <section class="card block" aria-labelledby="history-h">
+          <h2 id="history-h">History</h2>
+          <ol class="timeline">
+            @for (e of f.events; track e.id) {
+              <li>
+                <span class="when">{{ e.createdAt | date: 'd MMM, HH:mm' }}</span>
+                <span>
+                  <b>{{ e.actor?.name ?? 'System' }}</b>
+                  @switch (e.type) {
+                    @case ('created') {
+                      imported it
+                    }
+                    @case ('reopened') {
+                      reopened it: the issue came back
+                    }
+                    @case ('status_changed') {
+                      moved it from {{ e.fromStatus | statusLabel }} to
+                      {{ e.toStatus | statusLabel }}
+                    }
+                    @case ('assigned') {
+                      changed the owner
+                    }
+                    @case ('comment') {
+                      added a note
+                    }
+                  }
+                </span>
+                @if (e.note) {
+                  <q>{{ e.note }}</q>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+
+      <aside class="card block side">
+        <h2>Triage</h2>
+
+        @if (error(); as message) {
+          <p class="alert error" role="alert">{{ message }}</p>
+        }
+
+        @if (session.can('triager')) {
+          <label class="field">
+            <span>Owner</span>
+            <select (change)="assign($event)" [disabled]="saving()">
+              <option value="" [selected]="!f.assignee">Unassigned</option>
+              @for (u of users.value(); track u.id) {
+                <option [value]="u.id" [selected]="u.id === f.assignee?.id">{{ u.name }}</option>
+              }
+            </select>
+          </label>
+
+          <form class="move" (ngSubmit)="saveStatus()">
+            <label class="field">
+              <span>Move to</span>
+              <select
+                name="status"
+                [ngModel]="nextStatus()"
+                (ngModelChange)="nextStatus.set($event)"
+              >
+                <option value="">Keep as {{ f.status | statusLabel }}</option>
+                @for (s of allowedMoves(); track s) {
+                  <option [value]="s">{{ s | statusLabel }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span>Note{{ noteRequired() ? ' (required)' : ' (optional)' }}</span>
+              <textarea
+                name="note"
+                rows="3"
+                maxlength="2000"
+                [ngModel]="note()"
+                (ngModelChange)="note.set($event)"
+                [required]="noteRequired()"
+              ></textarea>
+            </label>
+            <button
+              class="btn primary"
+              type="submit"
+              [disabled]="saving() || (!nextStatus() && !note().trim())"
+            >
+              {{ saving() ? 'Saving...' : nextStatus() ? 'Save' : 'Add note' }}
+            </button>
+          </form>
+        } @else {
+          <p class="muted">Owner: {{ f.assignee?.name ?? 'Unassigned' }}</p>
+          <p class="muted">You have read-only access.</p>
+        }
+      </aside>
+    </div>
+  }
+</div>

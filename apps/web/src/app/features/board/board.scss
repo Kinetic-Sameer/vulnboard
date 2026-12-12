@@ -1,0 +1,122 @@
+.search input {
+  width: 300px;
+  max-width: 100%;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: 14px;
+  align-items: start;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.column {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+
+  h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+    padding: 4px 4px 10px;
+  }
+}
+
+.count {
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  min-height: 80px;
+}
+
+.item {
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+  cursor: grab;
+
+  &.overdue {
+    border-left: 3px solid var(--danger);
+  }
+  &.cdk-drag-disabled {
+    cursor: default;
+  }
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.35;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.meta {
+  color: var(--text-3);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.foot {
+  font-size: 0.8rem;
+}
+.late {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.move {
+  width: auto;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+}
+
+.empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+/* CDK drag states */
+.cdk-drag-preview {
+  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius);
+}
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+.cdk-drag-animating {
+  transition: transform 200ms ease;
+}
+.list.cdk-drop-list-dragging .item:not(.cdk-drag-placeholder) {
+  transition: transform 200ms ease;
+}
+.list.cdk-drop-list-receiving {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 4px;
+  border-radius: var(--radius);
+}

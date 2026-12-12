@@ -1,0 +1,75 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Overview</h1>
+      <p>{{ projects.current()?.name ?? 'No project yet' }}</p>
+    </div>
+    <a class="btn" routerLink="../board">Open the board</a>
+  </div>
+
+  @if (summary.error()) {
+    <p class="alert error" role="alert">The summary could not be loaded. Refresh to try again.</p>
+  }
+
+  @if (summary.value(); as s) {
+    <section class="tiles" aria-label="Key numbers">
+      <a class="tile card" routerLink="../findings">
+        <span class="label">Open findings</span>
+        <span class="value">{{ openCount() }}</span>
+      </a>
+      <a
+        class="tile card"
+        routerLink="../findings"
+        [queryParams]="{ severity: 'critical,high', status: 'new,triaged,in_progress' }"
+      >
+        <span class="label">Critical and high</span>
+        <span class="value" [class.bad]="urgentCount() > 0">{{ urgentCount() }}</span>
+      </a>
+      <a class="tile card" routerLink="../findings" [queryParams]="{ overdue: 'true' }">
+        <span class="label">Past their SLA</span>
+        <span class="value" [class.bad]="s.overdue > 0">{{ s.overdue }}</span>
+      </a>
+      <div class="tile card">
+        <span class="label">Due in the next 7 days</span>
+        <span class="value">{{ s.dueThisWeek }}</span>
+      </div>
+      <div class="tile card">
+        <span class="label">Median days to fix (90 days)</span>
+        <span class="value">{{ s.medianDaysToFix ?? '-' }}</span>
+      </div>
+    </section>
+  }
+
+  <div class="split">
+    <section class="card panel" aria-labelledby="risk-h">
+      <h2 id="risk-h">Risk profile</h2>
+      @if (remoteProps(); as props) {
+        <vb-remote name="risk-summary" label="The risk chart" [props]="props" />
+      }
+    </section>
+
+    <section class="card panel" aria-labelledby="overdue-h">
+      <h2 id="overdue-h">Overdue now</h2>
+      @if (overdue.value(); as page) {
+        @if (page.items.length === 0) {
+          <p class="muted">Nothing is past its SLA.</p>
+        } @else {
+          <ul class="overdue">
+            @for (f of page.items; track f.id) {
+              <li>
+                <vb-severity [severity]="f.severity" />
+                <a [routerLink]="['../findings', f.id]">{{ f.title }}</a>
+                <span class="due">due {{ f.dueAt | relative }}</span>
+              </li>
+            }
+          </ul>
+          @if (page.total > page.items.length) {
+            <a routerLink="../findings" [queryParams]="{ overdue: 'true' }"
+              >See all {{ page.total }}</a
+            >
+          }
+        }
+      }
+    </section>
+  </div>
+</div>

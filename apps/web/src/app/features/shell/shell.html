@@ -1,0 +1,52 @@
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <a class="brand" routerLink="/app">
+    <img src="favicon.svg" alt="" width="22" height="22" />
+    <span>VulnBoard</span>
+  </a>
+
+  <nav aria-label="Main">
+    <a routerLink="overview" routerLinkActive="active" ariaCurrentWhenActive="page">Overview</a>
+    <a routerLink="board" routerLinkActive="active" ariaCurrentWhenActive="page">Board</a>
+    <a
+      routerLink="findings"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: false }"
+      >Findings</a
+    >
+    @if (session.can('triager')) {
+      <a routerLink="import" routerLinkActive="active" ariaCurrentWhenActive="page">Import</a>
+    }
+  </nav>
+
+  <div class="right">
+    @if (projects.list.value().length > 1) {
+      <label class="project">
+        <span class="sr-only">Project</span>
+        <select (change)="selectProject($event)">
+          @for (p of projects.list.value(); track p.id) {
+            <option [value]="p.id" [selected]="p.id === projects.current()?.id">
+              {{ p.name }}
+            </option>
+          }
+        </select>
+      </label>
+    } @else if (projects.current(); as p) {
+      <span class="project-name">{{ p.name }}</span>
+    }
+
+    @if (session.user(); as user) {
+      <span class="user">
+        {{ user.name }}
+        <span class="role">{{ user.role }}</span>
+      </span>
+    }
+    <button class="btn small ghost" type="button" (click)="signOut()">Sign out</button>
+  </div>
+</header>
+
+<div id="main" tabindex="-1">
+  <router-outlet />
+</div>

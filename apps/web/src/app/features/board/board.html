@@ -1,0 +1,88 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Board</h1>
+      <p>
+        Drag a card to move it, or use its menu.
+        @if (!canEdit()) {
+          You have read-only access.
+        }
+      </p>
+    </div>
+    <label class="search">
+      <span class="sr-only">Filter cards</span>
+      <input
+        type="search"
+        placeholder="Filter by title, package or CVE"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </label>
+  </div>
+
+  @if (message(); as m) {
+    <p class="alert" [class.error]="m.kind === 'error'" role="status">{{ m.text }}</p>
+  }
+  @if (source.error()) {
+    <p class="alert error" role="alert">The board could not be loaded. Refresh to try again.</p>
+  }
+
+  <div class="columns" cdkDropListGroup>
+    @for (column of columns; track column) {
+      <section class="column" [attr.aria-labelledby]="'col-' + column">
+        <h2 [id]="'col-' + column">
+          {{ column | statusLabel }}
+          <span class="count">{{ byColumn()[column].length }}</span>
+        </h2>
+
+        <div
+          class="list"
+          cdkDropList
+          [cdkDropListData]="column"
+          [cdkDropListEnterPredicate]="allowDrop(column)"
+          (cdkDropListDropped)="onDrop($event)"
+        >
+          @for (card of byColumn()[column]; track card.id) {
+            <article
+              class="card item"
+              cdkDrag
+              [cdkDragData]="card"
+              [cdkDragDisabled]="!canEdit()"
+              [class.overdue]="card.overdue"
+            >
+              <div class="row">
+                <vb-severity [severity]="card.severity" [score]="card.cvssScore" />
+                @if (card.overdue) {
+                  <span class="late">Overdue</span>
+                }
+              </div>
+              <a class="title" [routerLink]="['../findings', card.id]">{{ card.title }}</a>
+              <p class="meta mono">{{ card.component ?? card.location }}</p>
+              <div class="row foot">
+                <span class="muted">
+                  {{ card.assignee?.name ?? 'Unassigned' }}
+                  @if (card.dueAt && column !== 'fixed') {
+                    <span>, due {{ card.dueAt | relative }}</span>
+                  }
+                </span>
+                @if (canEdit() && boardMoves(card.status).length) {
+                  <label>
+                    <span class="sr-only">Move "{{ card.title }}" to</span>
+                    <select class="move" (change)="onMoveSelect(card, $event)">
+                      <option value="">Move...</option>
+                      @for (to of boardMoves(card.status); track to) {
+                        <option [value]="to">{{ to | statusLabel }}</option>
+                      }
+                    </select>
+                  </label>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p class="empty muted">Nothing here</p>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>

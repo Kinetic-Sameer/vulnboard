@@ -1,0 +1,55 @@
+.narrow {
+  max-width: 760px;
+}
+
+.drop {
+  display: grid;
+  gap: 6px;
+  place-items: center;
+  text-align: center;
+  padding: 40px 20px;
+  border: 2px dashed var(--border);
+  cursor: pointer;
+
+  &:hover,
+  &.dragging {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  }
+  &:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.ready,
+.done {
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.done ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.reopened {
+  color: var(--danger);
+}
+
+.help {
+  font-size: 0.9rem;
+
+  summary {
+    cursor: pointer;
+    color: var(--text-2);
+  }
+  pre {
+    margin: 10px 0 0;
+    padding: 12px;
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+  }
+}

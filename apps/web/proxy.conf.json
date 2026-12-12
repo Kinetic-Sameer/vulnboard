@@ -1,0 +1,4 @@
+{
+  "/api": { "target": "http://localhost:3000", "secure": false },
+  "/remotes": { "target": "http://localhost:4301", "secure": false }
+}

@@ -1,0 +1,90 @@
+<div class="page narrow">
+  <div class="page-head">
+    <div>
+      <h1>Import a scan</h1>
+      <p>
+        Into {{ projects.current()?.name ?? 'your project' }}. Findings already on the board are
+        updated, not duplicated.
+      </p>
+    </div>
+  </div>
+
+  @if (!session.can('triager')) {
+    <p class="alert">Only triagers and admins can import scans.</p>
+  } @else {
+    <label
+      class="drop card"
+      [class.dragging]="dragging()"
+      (dragover)="$event.preventDefault(); dragging.set(true)"
+      (dragleave)="dragging.set(false)"
+      (drop)="onDrop($event)"
+    >
+      <input
+        class="sr-only"
+        type="file"
+        accept=".json,application/json"
+        (change)="onPick($event)"
+      />
+      <strong>Drop a JSON report here, or click to choose one</strong>
+      <span class="muted"
+        >npm audit --json, ZAP traditional JSON or trivy --format json. Up to 5 MB.</span
+      >
+    </label>
+
+    @if (error(); as message) {
+      <p class="alert error" role="alert">{{ message }}</p>
+    }
+
+    @if (file(); as f) {
+      <section class="card ready">
+        <p>
+          <b>{{ f.name }}</b> <span class="muted">({{ (f.size / 1024).toFixed(0) }} KB)</span>
+        </p>
+        <label class="field">
+          <span>Scanner</span>
+          <select [value]="source()" (change)="source.set($any($event.target).value)">
+            <option value="" disabled>Choose the tool</option>
+            @for (s of sources; track s) {
+              <option [value]="s">{{ sourceLabels[s] }}</option>
+            }
+          </select>
+        </label>
+        <button
+          class="btn primary"
+          type="button"
+          [disabled]="busy() || !source()"
+          (click)="submit()"
+        >
+          {{ busy() ? 'Importing...' : 'Import findings' }}
+        </button>
+      </section>
+    }
+
+    @if (result(); as r) {
+      <section class="card done" role="status">
+        <h2>Imported</h2>
+        <ul>
+          <li>
+            <b>{{ r.created }}</b> new {{ r.created === 1 ? 'finding' : 'findings' }}
+          </li>
+          <li>
+            <b>{{ r.updated }}</b> already known, refreshed
+          </li>
+          @if (r.reopened) {
+            <li class="reopened">
+              <b>{{ r.reopened }}</b> previously fixed and now back, so reopened
+            </li>
+          }
+        </ul>
+        <a class="btn" routerLink="../board">Go to the board</a>
+      </section>
+    }
+
+    <details class="help">
+      <summary>How to export each report</summary>
+      <pre><code>npm audit --json &gt; npm-audit.json
+trivy fs --format json --output trivy.json .
+docker run -t zaproxy/zap-stable zap-baseline.py -t https://your-site -J zap.json</code></pre>
+    </details>
+  }
+</div>

@@ -1,0 +1,51 @@
+<main>
+  <a class="brand" routerLink="/">
+    <img src="favicon.svg" alt="" width="28" height="28" />
+    VulnBoard
+  </a>
+
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h1>Sign in</h1>
+
+    @if (error(); as message) {
+      <p class="alert error" role="alert">{{ message }}</p>
+    }
+
+    <label class="field">
+      <span>Email</span>
+      <input
+        type="email"
+        formControlName="email"
+        autocomplete="username"
+        required
+        [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+      />
+    </label>
+    @if (form.controls.email.touched && form.controls.email.invalid) {
+      <p class="hint">Enter the email address you use for VulnBoard.</p>
+    }
+
+    <label class="field">
+      <span>Password</span>
+      <input
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+        required
+        [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+      />
+    </label>
+
+    <button class="btn primary" type="submit" [disabled]="busy()">
+      {{ busy() ? 'Signing in...' : 'Sign in' }}
+    </button>
+
+    <details class="demo">
+      <summary>Demo accounts</summary>
+      <p>
+        <code>admin&#64;vulnboard.local</code>, <code>triager&#64;vulnboard.local</code> or
+        <code>viewer&#64;vulnboard.local</code>, with the demo password from the README.
+      </p>
+    </details>
+  </form>
+</main>
