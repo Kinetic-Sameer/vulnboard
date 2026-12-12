@@ -1,0 +1,80 @@
+# Architecture
+
+```mermaid
+flowchart LR
+  browser([Browser])
+  subgraph edge [nginx :8080]
+    direction TB
+    r1["/api/*"]
+    r2["/remotes/*"]
+    r3["everything else"]
+  end
+  browser --> edge
+  r1 --> api["Express API<br/>(Node 22)"]
+  r2 --> static[("risk-summary.js<br/>React remote")]
+  r3 --> web["Angular SSR server<br/>(nonce CSP)"]
+  api --> db[("PostgreSQL 16")]
+  web -. "browser loads remote at runtime" .-> static
+```
+
+## Packages
+
+| Path | What it is |
+| --- | --- |
+| `packages/contracts` | Types and rules shared by every app: severities, statuses, the status state machine, API shapes, the micro-frontend mount contract. |
+| `apps/api` | Express 5 REST API. Auth, scan import, findings, summary. |
+| `apps/web` | Angular 22 host. SSR for public pages, client rendering behind sign-in. |
+| `apps/risk-summary` | React 19 remote, built as one ES module. |
+| `db/migrations` | Plain SQL, applied in order under a Postgres advisory lock. |
+| `samples` | Real-shaped reports from npm audit, OWASP ZAP and Trivy. |
+
+## Request flow: importing a scan
+
+1. The user drops a report on the Import page. The web app guesses the tool
+   with `detectSource` (shared from contracts) and pre-selects it.
+2. `POST /api/projects/:id/scans` with the parsed JSON. Body limit 5 MB,
+   `triager` role or higher, Origin checked.
+3. The matching importer validates the shape with zod and normalises each
+   issue: severity, CWE, CVSS, component, location, rule id.
+4. The scans service fingerprints each finding and upserts them in one
+   transaction (see ADR 0002).
+5. The response gives created, updated and reopened counts; the board and the
+   overview refetch.
+
+## Finding lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> new
+  new --> triaged
+  new --> false_positive
+  triaged --> in_progress
+  triaged --> accepted_risk
+  triaged --> false_positive
+  in_progress --> fixed
+  in_progress --> triaged
+  fixed --> triaged: reappears in a scan (reopened)
+  accepted_risk --> triaged
+  false_positive --> triaged
+```
+
+The same `TRANSITIONS` table drives the API check and which columns the board
+lets you drop a card on. Moving to `accepted_risk` needs a note. Every change
+writes a `finding_events` row, so the detail page shows who did what and when.
+
+## SLA
+
+`sla_policies` holds days per severity (critical 7, high 30, medium 90,
+low 180, info 365). The `finding_overview` view adds `due_at` and an `overdue`
+flag so the API never works that out in application code.
+
+## Auth
+
+- Passwords: argon2id. Unknown emails are checked against a dummy hash, so a
+  failed login takes the same time whether or not the account exists.
+- Session: a JWT (HS256, 8 hours) in an `httpOnly`, `SameSite=Strict`,
+  `Secure` (in production) cookie. Nothing in `localStorage`.
+- CSRF: `SameSite=Strict` plus an Origin allow-list on every `/api` request
+  that changes state.
+- Roles: `viewer` < `triager` < `admin`, checked per route.
+- Login is rate limited (10 attempts per 15 minutes per IP).
