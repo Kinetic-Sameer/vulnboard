@@ -1,0 +1,49 @@
+# Local production-like stack: docker compose up --build, then open http://localhost:8080
+# Secrets come from .env (copy .env.example). For the public server, see deploy/README.md:
+# it adds deploy/compose.server.yml and puts a Cloudflare Tunnel (TLS) in front.
+
+name: vulnboard
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vulnboard
+      POSTGRES_USER: vulnboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vulnboard -d vulnboard']
+      interval: 5s
+      retries: 10
+
+  api:
+    build: { context: ., target: api }
+    environment:
+      DATABASE_URL: postgres://vulnboard:${POSTGRES_PASSWORD}@db:5432/vulnboard
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      APP_ORIGINS: ${APP_ORIGINS:-http://localhost:8080}
+      NODE_ENV: production
+      # Only read by the demo seed command.
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      DEMO_MODE: ${DEMO_MODE:-false}
+    depends_on:
+      db: { condition: service_healthy }
+    read_only: true
+    security_opt: ['no-new-privileges:true']
+
+  web:
+    build: { context: ., target: web }
+    read_only: true
+    security_opt: ['no-new-privileges:true']
+
+  edge:
+    build: { context: ., target: edge }
+    ports:
+      # Localhost only. Docker-published ports skip ufw, so never publish on 0.0.0.0.
+      - '127.0.0.1:8080:8080'
+    depends_on: [api, web]
+
+volumes:
+  db-data:

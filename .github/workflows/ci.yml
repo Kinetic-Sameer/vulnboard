@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vulnboard_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/vulnboard_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w packages/contracts
+      - run: npm run typecheck
+      - run: npm run format:check
+      - name: API tests (against Postgres)
+        run: npm run test -w apps/api
+      - name: Remote tests
+        run: npm run test -w apps/risk-summary
+      - name: Web tests
+        run: npm run test -w apps/web
+      - run: npm run build
+      - name: Dependency audit (runtime dependencies)
+        run: npm audit --omit=dev --audit-level=high
+
+  images:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build api, web and edge images
+        run: |
+          for target in api web edge; do
+            docker buildx build --target "$target" --tag "vulnboard-$target:ci" --load .
+          done
+      - name: Scan the API image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: vulnboard-api:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
