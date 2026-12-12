@@ -1,0 +1,155 @@
+{
+  "SchemaVersion": 2,
+  "CreatedAt": "2026-12-11T21:20:11Z",
+  "ArtifactName": "storefront-api:1.4.2",
+  "ArtifactType": "container_image",
+  "Results": [
+    {
+      "Target": "storefront-api:1.4.2 (alpine 3.19.1)",
+      "Class": "os-pkgs",
+      "Type": "alpine",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2024-6119",
+          "PkgName": "libssl3",
+          "InstalledVersion": "3.1.4-r5",
+          "Title": "openssl: Possible denial of service in X.509 name checks",
+          "Description": "Applications performing certificate name checks (e.g., TLS clients checking server certificates) may attempt to read an invalid memory address resulting in abnormal termination of the application process.",
+          "Severity": "HIGH",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2024-6119",
+          "FixedVersion": "3.1.7-r0",
+          "CweIDs": [
+            "CWE-843"
+          ],
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 7.5
+            }
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2024-5535",
+          "PkgName": "libcrypto3",
+          "InstalledVersion": "3.1.4-r5",
+          "Title": "openssl: SSL_select_next_proto buffer overread",
+          "Description": "Calling the OpenSSL API function SSL_select_next_proto with an empty supported client protocols buffer may cause a crash or memory contents to be sent to the peer.",
+          "Severity": "CRITICAL",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2024-5535",
+          "FixedVersion": "3.1.6-r0",
+          "CweIDs": [
+            "CWE-200"
+          ],
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 9.1
+            }
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2024-9143",
+          "PkgName": "libcrypto3",
+          "InstalledVersion": "3.1.4-r5",
+          "Title": "openssl: Low-level invalid GF(2^m) parameters lead to OOB memory access",
+          "Description": "Use of the low-level GF(2^m) elliptic curve APIs with untrusted explicit values for the field polynomial can lead to out-of-bounds memory reads or writes.",
+          "Severity": "LOW",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2024-9143",
+          "FixedVersion": "3.1.7-r1",
+          "CweIDs": [
+            "CWE-787"
+          ],
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 4.3
+            }
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2023-42363",
+          "PkgName": "busybox",
+          "InstalledVersion": "1.36.1-r15",
+          "Title": "busybox: use-after-free in awk",
+          "Description": "A use-after-free vulnerability was discovered in xasprintf function in xfuncs_printf.c:344 in Busybox 1.36.1.",
+          "Severity": "MEDIUM",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-42363",
+          "FixedVersion": "1.36.1-r17",
+          "CweIDs": [
+            "CWE-416"
+          ],
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 5.5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Target": "app/package-lock.json",
+      "Class": "lang-pkgs",
+      "Type": "npm",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2024-45296",
+          "PkgName": "path-to-regexp",
+          "InstalledVersion": "0.1.7",
+          "Title": "path-to-regexp: Backtracking regular expressions cause ReDoS",
+          "Description": "path-to-regexp turns path strings into regular expressions. In certain cases, path-to-regexp will output a regular expression that can be exploited to cause poor performance.",
+          "Severity": "HIGH",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2024-45296",
+          "FixedVersion": "0.1.10",
+          "CweIDs": [
+            "CWE-1333"
+          ],
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 7.5
+            }
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2024-43796",
+          "PkgName": "express",
+          "InstalledVersion": "4.19.2",
+          "Title": "express: Improperly Controlled Modification of Dynamically-Determined Object Attributes",
+          "Description": "In express < 4.20.0, passing untrusted user input, even after sanitizing it, to response.redirect() may execute untrusted code.",
+          "Severity": "LOW",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2024-43796",
+          "FixedVersion": "4.20.0",
+          "CweIDs": [
+            "CWE-79"
+          ],
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "V3Score": 5.0
+            }
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2025-27152",
+          "PkgName": "axios",
+          "InstalledVersion": "1.7.4",
+          "Title": "axios: Possible SSRF and Credential Leakage via Absolute URL in axios Requests",
+          "Description": "When a request is made with an absolute URL, axios sends the request to that URL even when baseURL is set, which can lead to SSRF and credential leakage.",
+          "Severity": "HIGH",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-27152",
+          "FixedVersion": "1.8.2",
+          "CweIDs": [
+            "CWE-918"
+          ]
+        }
+      ]
+    },
+    {
+      "Target": "Node.js",
+      "Class": "lang-pkgs",
+      "Type": "node-pkg",
+      "Vulnerabilities": null
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { pino } from 'pino';
+import request from 'supertest';
+import type { Role } from '@vulnboard/contracts';
+import { createApp } from '../src/app.js';
+import { loadConfig } from '../src/config.js';
+import { createPool, type Db } from '../src/db/pool.js';
+import { runMigrations } from '../src/db/migrations.js';
+import { createProject, createUser } from '../src/services/users.js';
+
+export const ORIGIN = 'http://localhost:4200';
+export const PASSWORD = 'correct horse battery staple';
+
+export function sample(name: string): unknown {
+  return JSON.parse(readFileSync(fileURLToPath(new URL(`../../../samples/${name}`, import.meta.url)), 'utf8'));
+}
+
+/** Fresh schema, three users, one project and a Supertest agent factory. */
+export async function setupTestApp() {
+  const config = loadConfig();
+  // The next line wipes the schema, so only ever run it against a test database.
+  const dbName = new URL(config.DATABASE_URL).pathname.slice(1);
+  if (!dbName.endsWith('_test')) {
+    throw new Error(`Refusing to reset "${dbName}": the test database name must end in _test`);
+  }
+  const db: Db = createPool(config.DATABASE_URL);
+  await db.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+  await runMigrations(db);
+
+  const users = {
+    admin: await createUser(db, { email: 'admin@test.local', name: 'Admin', role: 'admin', password: PASSWORD }),
+    triager: await createUser(db, {
+      email: 'triager@test.local',
+      name: 'Triager',
+      role: 'triager',
+      password: PASSWORD,
+    }),
+    viewer: await createUser(db, { email: 'viewer@test.local', name: 'Viewer', role: 'viewer', password: PASSWORD }),
+  };
+  const project = await createProject(db, { name: 'Test project', repoUrl: null });
+  const app = createApp(config, db, pino({ level: 'silent' }));
+
+  // One signed-in agent per role. Logging in for every test would trip the
+  // login rate limiter, which is the limiter doing its job.
+  const agents = new Map<Role, ReturnType<typeof request.agent>>();
+
+  /** A Supertest agent signed in as the given role. */
+  async function as(role: Role) {
+    const cached = agents.get(role);
+    if (cached) return cached;
+    const agent = request.agent(app);
+    const res = await agent
+      .post('/api/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ email: `${role}@test.local`, password: PASSWORD });
+    if (res.status !== 200) throw new Error(`Login as ${role} failed: ${res.status}`);
+    agents.set(role, agent);
+    return agent;
+  }
+
+  return { app, db, users, project, as };
+}
