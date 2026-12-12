@@ -1,7 +1,7 @@
 # One Dockerfile, three runtime targets (api, web, edge), sharing the build stages.
 # docker compose builds each target; see docker-compose.yml.
 
-FROM node:22-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/contracts/package.json packages/contracts/
@@ -15,14 +15,14 @@ COPY . .
 RUN npm run build
 
 # API: production dependencies only, runs as the unprivileged node user.
-FROM node:22-alpine AS api-deps
+FROM node:25-alpine AS api-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/contracts/package.json packages/contracts/
 COPY apps/api/package.json apps/api/
 RUN npm ci --omit=dev --workspace @vulnboard/api --no-audit --no-fund
 
-FROM node:22-alpine AS api
+FROM node:25-alpine AS api
 # Runtime needs only node: drop npm, npx, corepack and yarn (and the old tar they bundle).
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 ENV NODE_ENV=production MIGRATIONS_DIR=/app/db/migrations
@@ -40,7 +40,7 @@ EXPOSE 3000
 CMD ["node", "apps/api/dist/server.js"]
 
 # Web: the Angular SSR bundle is self-contained, so no node_modules are needed.
-FROM node:22-alpine AS web
+FROM node:25-alpine AS web
 # Runtime needs only node: drop npm, npx, corepack and yarn (and the old tar they bundle).
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 ENV NODE_ENV=production PORT=4000
