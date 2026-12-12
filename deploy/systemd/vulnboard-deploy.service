@@ -1,0 +1,12 @@
+[Unit]
+Description=VulnBoard: deploy new commits from GitHub
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=vulnboard
+Group=vulnboard
+WorkingDirectory=/opt/vulnboard
+ExecStart=/opt/vulnboard/deploy/deploy.sh

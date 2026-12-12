@@ -1,0 +1,11 @@
+# Server additions on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f deploy/compose.server.yml up -d --build
+services:
+  db:
+    restart: unless-stopped
+  api:
+    restart: unless-stopped
+  web:
+    restart: unless-stopped
+  edge:
+    restart: unless-stopped

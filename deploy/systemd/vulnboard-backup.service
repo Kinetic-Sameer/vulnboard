@@ -1,0 +1,13 @@
+[Unit]
+Description=VulnBoard: database backup
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=vulnboard
+Group=vulnboard
+WorkingDirectory=/opt/vulnboard
+Environment=BACKUP_DIR=/var/backups/vulnboard
+ExecStart=/opt/vulnboard/deploy/backup.sh
