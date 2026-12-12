@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+.env
+.DS_Store
+
+# Server deploy state
+.deploy.lock
+.deploy-failed

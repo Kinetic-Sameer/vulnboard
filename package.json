@@ -1,0 +1,28 @@
+{
+  "name": "vulnboard",
+  "private": true,
+  "description": "Vulnerability management board: import scanner results, de-duplicate, triage and track fixes against SLA.",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run start -w apps/web",
+    "dev:remote": "npm run dev -w apps/risk-summary",
+    "build": "npm run build -w packages/contracts && npm run build -w apps/risk-summary && npm run build -w apps/api && npm run build -w apps/web",
+    "test": "npm run test -w apps/api && npm run test -w apps/risk-summary && npm run test -w apps/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:migrate": "npm run migrate -w apps/api",
+    "db:seed": "npm run seed -w apps/api",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.8.1"
+  }
+}
