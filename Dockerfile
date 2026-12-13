@@ -51,7 +51,7 @@ EXPOSE 4000
 CMD ["node", "dist/web/server/server.mjs"]
 
 # Edge: nginx in front of everything, also serving the micro-frontend bundles.
-FROM nginx:1.29-alpine AS edge
+FROM nginx:1.31-alpine AS edge
 COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/risk-summary/dist/risk-summary /usr/share/nginx/remotes/risk-summary
 EXPOSE 8080
