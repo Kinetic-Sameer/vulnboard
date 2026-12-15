@@ -5,7 +5,10 @@ what is left on a board with SLA deadlines.
 
 ![Board view](docs/screenshots/board.png)
 
-Most teams I have worked with run a scanner in CI and then do nothing with the
+Built entirely with AI (Claude), as an experiment in how far AI-assisted
+development can take a full product.
+
+Many teams run a scanner in CI and then do nothing with the
 output, because each run produces the same 200 lines again and nobody can tell
 what is new. VulnBoard takes reports from **npm audit**, **OWASP ZAP** and
 **Trivy**, turns them into one list of findings per project, and remembers them
