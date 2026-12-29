@@ -15,6 +15,7 @@ REPO_URL="${REPO_URL:-https://github.com/Kinetic-Sameer/vulnboard.git}"
 APP_DIR=/opt/vulnboard
 BACKUP_DIR=/var/backups/vulnboard
 APP_USER=vulnboard
+APP_HOME=/var/lib/vulnboard
 
 say() { echo "==> $*"; }
 die() { echo "error: $*" >&2; exit 1; }
@@ -32,8 +33,10 @@ if ! id "$APP_USER" >/dev/null 2>&1; then
   adduser --system --group --no-create-home --shell /usr/sbin/nologin "$APP_USER"
 fi
 usermod -aG docker "$APP_USER"
-mkdir -p "$APP_DIR" "$BACKUP_DIR"
-chown "$APP_USER:$APP_USER" "$APP_DIR" "$BACKUP_DIR"
+# Docker keeps its client config in ~/.docker, so the user needs a real home.
+usermod -d "$APP_HOME" "$APP_USER"
+mkdir -p "$APP_DIR" "$BACKUP_DIR" "$APP_HOME"
+chown "$APP_USER:$APP_USER" "$APP_DIR" "$BACKUP_DIR" "$APP_HOME"
 
 as_app() { sudo -u "$APP_USER" -H "$@"; }
 
