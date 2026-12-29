@@ -207,6 +207,15 @@ host.
 - **More importers.** SARIF would cover Semgrep, CodeQL and most SAST tools in
   one go.
 
+## Changelog
+
+Work towards v1.0.0 is planned in the
+[sprint milestone](https://github.com/Kinetic-Sameer/vulnboard/milestone/1), one
+issue and one pull request a day.
+
+- **Day 1:** Alpine security fixes in every image, so the image scan passes
+  again, and updated GitHub Actions, nginx and npm packages.
+
 ## Licence
 
 MIT
