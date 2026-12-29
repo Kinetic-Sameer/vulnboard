@@ -23,6 +23,8 @@ COPY apps/api/package.json apps/api/
 RUN npm ci --omit=dev --workspace @vulnboard/api --no-audit --no-fund
 
 FROM node:22-alpine AS api
+# Take Alpine's security fixes without waiting for a rebuilt base image.
+RUN apk upgrade --no-cache
 # Runtime needs only node: drop npm, npx, corepack and yarn (and the old tar they bundle).
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 ENV NODE_ENV=production MIGRATIONS_DIR=/app/db/migrations
@@ -41,6 +43,8 @@ CMD ["node", "apps/api/dist/server.js"]
 
 # Web: the Angular SSR bundle is self-contained, so no node_modules are needed.
 FROM node:22-alpine AS web
+# Take Alpine's security fixes without waiting for a rebuilt base image.
+RUN apk upgrade --no-cache
 # Runtime needs only node: drop npm, npx, corepack and yarn (and the old tar they bundle).
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 ENV NODE_ENV=production PORT=4000
@@ -52,6 +56,8 @@ CMD ["node", "dist/web/server/server.mjs"]
 
 # Edge: nginx in front of everything, also serving the micro-frontend bundles.
 FROM nginx:1.29-alpine AS edge
+# Take Alpine's security fixes without waiting for a rebuilt base image.
+RUN apk upgrade --no-cache
 COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/risk-summary/dist/risk-summary /usr/share/nginx/remotes/risk-summary
 EXPOSE 8080
