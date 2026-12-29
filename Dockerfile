@@ -55,7 +55,7 @@ EXPOSE 4000
 CMD ["node", "dist/web/server/server.mjs"]
 
 # Edge: nginx in front of everything, also serving the micro-frontend bundles.
-FROM nginx:1.29-alpine AS edge
+FROM nginx:1.31-alpine AS edge
 # Take Alpine's security fixes without waiting for a rebuilt base image.
 RUN apk upgrade --no-cache
 COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
