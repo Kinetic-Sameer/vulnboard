@@ -29,6 +29,9 @@ at runtime, the way it would be inside a larger portal.
   accepting a risk needs a written reason.
 - **Track SLAs**: critical 7 days, high 30, medium 90, low 180. Overdue
   findings are flagged on the overview, the board and the table.
+- **Threat intelligence** (API only so far; the page comes next): the newest
+  entries in CISA's Known Exploited Vulnerabilities catalogue, a CVE search, and
+  exploited CVEs ranked by how likely they are to be exploited again.
 - **Audit trail**: every status change, assignment, reopen and comment is kept
   on the finding.
 - **Roles**: viewers read, triagers import and change findings, admins create
@@ -58,6 +61,7 @@ flowchart LR
   edge -- "/remotes" --> remote[(React remote bundle)]
   edge -- "pages" --> web[Angular SSR]
   api --> db[(PostgreSQL)]
+  api --> intel[CISA KEV, NVD, EPSS,<br/>OSV, GitHub advisories]
 ```
 
 It is an npm workspaces monorepo:
@@ -78,6 +82,7 @@ behind the main choices in [docs/decisions](docs/decisions):
 1. [Hybrid rendering, and a CSP nonce per response](docs/decisions/0001-hybrid-rendering-and-csp.md)
 2. [De-duplicate findings by fingerprint](docs/decisions/0002-fingerprint-dedupe.md)
 3. [The risk summary is a React micro-frontend](docs/decisions/0003-micro-frontends.md)
+4. [Threat intelligence goes through the API, with a cache](docs/decisions/0004-threat-intel-proxy-and-cache.md)
 
 ## Security
 
@@ -97,6 +102,9 @@ attention than anything else:
 - **Input**: every body, query and route parameter goes through a zod schema.
   SQL is parameterised throughout, and the search box escapes `LIKE` wildcards.
   Report size and finding count are capped.
+- **Outside sources** are called only by the API, on hosts fixed in code, with no
+  redirects, a size limit and a checked response. API keys never reach the
+  browser.
 - **Remotes** are only loaded from the same origin, even if the manifest is
   edited.
 - **Containers** run as non-root with read-only file systems and
@@ -164,6 +172,7 @@ The API tests run against a real Postgres. They default to a database called
 `vulnboard_test` on localhost; set `DATABASE_URL` to use another. The setup
 drops and recreates the schema, so it refuses to run unless the database name
 ends in `_test`. They cover the importers, the
+threat intelligence sources (from recorded answers, never the network), the
 status workflow, role checks, the Origin check, optimistic concurrency and
 re-import behaviour.
 
@@ -215,6 +224,8 @@ issue and one pull request a day.
 
 - **Day 1:** Alpine security fixes in every image, so the image scan passes
   again, and updated GitHub Actions, nginx and npm packages.
+- **Day 2:** Threat intelligence in the API: CISA KEV, NVD, EPSS, OSV and GitHub
+  advisories, with rate limits, retries and a cache that outlives an outage.
 
 ## Licence
 
