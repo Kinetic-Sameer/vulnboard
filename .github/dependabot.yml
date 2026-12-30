@@ -8,9 +8,22 @@ updates:
         patterns: ['@angular/*', '@angular-devkit/*']
       react:
         patterns: ['react', 'react-dom', '@types/react*']
+      npm-minor-and-patch:
+        update-types: ['minor', 'patch']
+    ignore:
+      # Angular 22 supports TypeScript 6.0 only. Move this with the Angular major.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # Types should match the Node version in .nvmrc.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    # One pull request for all actions. The CodeQL steps must share a version.
+    groups:
+      actions:
+        patterns: ['*']
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
