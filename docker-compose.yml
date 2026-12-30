@@ -25,6 +25,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       APP_ORIGINS: ${APP_ORIGINS:-http://localhost:8080}
       NODE_ENV: production
+      # Optional, see .env.example.
+      NVD_API_KEY: ${NVD_API_KEY:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       # Only read by the demo seed command.
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       DEMO_MODE: ${DEMO_MODE:-false}
