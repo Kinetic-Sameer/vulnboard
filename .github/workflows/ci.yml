@@ -33,6 +33,7 @@ jobs:
       - run: npm ci
       - run: npm run build -w packages/contracts
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm run format:check
       - name: API tests (against Postgres)
         run: npm run test -w apps/api
