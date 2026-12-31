@@ -75,10 +75,9 @@ export class BoardPage {
 
   protected readonly byColumn = computed(() => {
     const searchText = this.search().trim().toLowerCase();
-    const groups = Object.fromEntries(this.columns.map((c) => [c, [] as Finding[]])) as Record<
-      FindingStatus,
-      Finding[]
-    >;
+    const groups = Object.fromEntries(
+      this.columns.map((column) => [column, [] as Finding[]]),
+    ) as Record<FindingStatus, Finding[]>;
     for (const card of this.cards()) {
       if (matchesSearch(card, searchText)) groups[card.status]?.push(card);
     }

@@ -29,17 +29,18 @@
       <p class="alert error" role="alert">{{ message }}</p>
     }
 
-    @if (file(); as f) {
+    @if (file(); as report) {
       <section class="card ready">
         <p>
-          <b>{{ f.name }}</b> <span class="muted">({{ (f.size / 1024).toFixed(0) }} KB)</span>
+          <b>{{ report.name }}</b>
+          <span class="muted">({{ (report.size / 1024).toFixed(0) }} KB)</span>
         </p>
         <label class="field">
           <span>Scanner</span>
           <select [value]="source()" (change)="source.set($any($event.target).value)">
             <option value="" disabled>Choose the tool</option>
-            @for (s of sources; track s) {
-              <option [value]="s">{{ sourceLabels[s] }}</option>
+            @for (scanner of sources; track scanner) {
+              <option [value]="scanner">{{ sourceLabels[scanner] }}</option>
             }
           </select>
         </label>
@@ -54,19 +55,19 @@
       </section>
     }
 
-    @if (result(); as r) {
+    @if (result(); as imported) {
       <section class="card done" role="status">
         <h2>Imported</h2>
         <ul>
           <li>
-            <b>{{ r.created }}</b> new {{ r.created === 1 ? 'finding' : 'findings' }}
+            <b>{{ imported.created }}</b> new {{ imported.created === 1 ? 'finding' : 'findings' }}
           </li>
           <li>
-            <b>{{ r.updated }}</b> already known, refreshed
+            <b>{{ imported.updated }}</b> already known, refreshed
           </li>
-          @if (r.reopened) {
+          @if (imported.reopened) {
             <li class="reopened">
-              <b>{{ r.reopened }}</b> previously fixed and now back, so reopened
+              <b>{{ imported.reopened }}</b> previously fixed and now back, so reopened
             </li>
           }
         </ul>

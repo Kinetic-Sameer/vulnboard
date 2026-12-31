@@ -2,9 +2,9 @@
   <div class="page-head">
     <div>
       <h1>Findings</h1>
-      @if (results.value(); as r) {
+      @if (results.value(); as found) {
         <p>
-          {{ r.total }} {{ r.total === 1 ? 'finding' : 'findings'
+          {{ found.total }} {{ found.total === 1 ? 'finding' : 'findings'
           }}{{ hasFilters() ? ' match these filters' : '' }}
         </p>
       }
@@ -25,27 +25,27 @@
   <div class="filters card">
     <fieldset>
       <legend>Severity</legend>
-      @for (s of severities; track s) {
-        <label class="chip" [class.on]="selectedSeverities().includes(s)">
+      @for (severity of severities; track severity) {
+        <label class="chip" [class.on]="selectedSeverities().includes(severity)">
           <input
             type="checkbox"
-            [checked]="selectedSeverities().includes(s)"
-            (change)="toggle('severity', s)"
+            [checked]="selectedSeverities().includes(severity)"
+            (change)="toggle('severity', severity)"
           />
-          {{ severityLabels[s] }}
+          {{ severityLabels[severity] }}
         </label>
       }
     </fieldset>
     <fieldset>
       <legend>Status</legend>
-      @for (s of statuses; track s) {
-        <label class="chip" [class.on]="selectedStatuses().includes(s)">
+      @for (status of statuses; track status) {
+        <label class="chip" [class.on]="selectedStatuses().includes(status)">
           <input
             type="checkbox"
-            [checked]="selectedStatuses().includes(s)"
-            (change)="toggle('status', s)"
+            [checked]="selectedStatuses().includes(status)"
+            (change)="toggle('status', status)"
           />
-          {{ statusLabels[s] }}
+          {{ statusLabels[status] }}
         </label>
       }
     </fieldset>
@@ -91,22 +91,22 @@
         </tr>
       </thead>
       <tbody>
-        @for (f of results.value()?.items ?? []; track f.id) {
+        @for (finding of results.value()?.items ?? []; track finding.id) {
           <tr>
-            <td><vb-severity [severity]="f.severity" [score]="f.cvssScore" /></td>
+            <td><vb-severity [severity]="finding.severity" [score]="finding.cvssScore" /></td>
             <td>
-              <a class="title" [routerLink]="[f.id]">{{ f.title }}</a>
+              <a class="title" [routerLink]="[finding.id]">{{ finding.title }}</a>
               <div class="sub mono">
-                {{ f.source | sourceLabel }} | {{ f.component ?? f.location }}
+                {{ finding.source | sourceLabel }} | {{ finding.component ?? finding.location }}
               </div>
             </td>
-            <td>{{ f.status | statusLabel }}</td>
-            <td>{{ f.assignee?.name ?? '-' }}</td>
-            <td [class.late]="f.overdue">
-              @if (f.resolvedAt) {
+            <td>{{ finding.status | statusLabel }}</td>
+            <td>{{ finding.assignee?.name ?? '-' }}</td>
+            <td [class.late]="finding.overdue">
+              @if (finding.resolvedAt) {
                 <span class="muted">closed</span>
-              } @else if (f.dueAt) {
-                {{ f.dueAt | relative }}
+              } @else if (finding.dueAt) {
+                {{ finding.dueAt | relative }}
               }
             </td>
           </tr>

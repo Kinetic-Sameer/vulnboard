@@ -7,16 +7,16 @@
     </p>
   }
 
-  @if (finding.value(); as f) {
+  @if (finding.value(); as details) {
     <header class="head">
       <div class="badges">
-        <vb-severity [severity]="f.severity" [score]="f.cvssScore" />
-        <span class="status">{{ f.status | statusLabel }}</span>
-        @if (f.overdue) {
+        <vb-severity [severity]="details.severity" [score]="details.cvssScore" />
+        <span class="status">{{ details.status | statusLabel }}</span>
+        @if (details.overdue) {
           <span class="late">Overdue</span>
         }
       </div>
-      <h1>{{ f.title }}</h1>
+      <h1>{{ details.title }}</h1>
     </header>
 
     <div class="layout">
@@ -25,61 +25,61 @@
           <h2>Details</h2>
           <dl class="facts">
             <dt>Source</dt>
-            <dd>{{ f.source | sourceLabel }}</dd>
+            <dd>{{ details.source | sourceLabel }}</dd>
             <dt>Rule</dt>
-            <dd class="mono">{{ f.ruleId }}</dd>
-            @if (f.cve) {
+            <dd class="mono">{{ details.ruleId }}</dd>
+            @if (details.cve) {
               <dt>CVE</dt>
-              <dd class="mono">{{ f.cve }}</dd>
+              <dd class="mono">{{ details.cve }}</dd>
             }
             @if (cweUrl(); as url) {
               <dt>Weakness</dt>
               <dd>
-                <a [href]="url" target="_blank" rel="noopener noreferrer">{{ f.cwe }}</a>
+                <a [href]="url" target="_blank" rel="noopener noreferrer">{{ details.cwe }}</a>
               </dd>
             }
-            @if (f.component) {
+            @if (details.component) {
               <dt>Component</dt>
-              <dd class="mono">{{ f.component }}</dd>
+              <dd class="mono">{{ details.component }}</dd>
             }
-            @if (f.location) {
+            @if (details.location) {
               <dt>Location</dt>
-              <dd class="mono">{{ f.location }}</dd>
+              <dd class="mono">{{ details.location }}</dd>
             }
-            @if (f.fixAvailable) {
+            @if (details.fixAvailable) {
               <dt>Fix</dt>
-              <dd class="mono">{{ f.fixAvailable }}</dd>
+              <dd class="mono">{{ details.fixAvailable }}</dd>
             }
             <dt>First seen</dt>
-            <dd>{{ f.firstSeen | date: 'd MMM y, HH:mm' }}</dd>
+            <dd>{{ details.firstSeen | date: 'd MMM y, HH:mm' }}</dd>
             <dt>Last seen</dt>
-            <dd>{{ f.lastSeen | relative }}</dd>
-            @if (f.dueAt && !f.resolvedAt) {
+            <dd>{{ details.lastSeen | relative }}</dd>
+            @if (details.dueAt && !details.resolvedAt) {
               <dt>Due</dt>
-              <dd [class.late]="f.overdue">
-                {{ f.dueAt | date: 'd MMM y' }} ({{ f.dueAt | relative }})
+              <dd [class.late]="details.overdue">
+                {{ details.dueAt | date: 'd MMM y' }} ({{ details.dueAt | relative }})
               </dd>
             }
-            @if (f.resolvedAt) {
+            @if (details.resolvedAt) {
               <dt>Closed</dt>
-              <dd>{{ f.resolvedAt | date: 'd MMM y' }}</dd>
+              <dd>{{ details.resolvedAt | date: 'd MMM y' }}</dd>
             }
           </dl>
-          @if (f.description) {
+          @if (details.description) {
             <h3>Description</h3>
-            <p class="desc">{{ f.description }}</p>
+            <p class="desc">{{ details.description }}</p>
           }
         </section>
 
         <section class="card block" aria-labelledby="history-h">
           <h2 id="history-h">History</h2>
           <ol class="timeline">
-            @for (e of f.events; track e.id) {
+            @for (event of details.events; track event.id) {
               <li>
-                <span class="when">{{ e.createdAt | date: 'd MMM, HH:mm' }}</span>
+                <span class="when">{{ event.createdAt | date: 'd MMM, HH:mm' }}</span>
                 <span>
-                  <b>{{ e.actor?.name ?? 'System' }}</b>
-                  @switch (e.type) {
+                  <b>{{ event.actor?.name ?? 'System' }}</b>
+                  @switch (event.type) {
                     @case ('created') {
                       imported it
                     }
@@ -87,8 +87,8 @@
                       reopened it: the issue came back
                     }
                     @case ('status_changed') {
-                      moved it from {{ e.fromStatus | statusLabel }} to
-                      {{ e.toStatus | statusLabel }}
+                      moved it from {{ event.fromStatus | statusLabel }} to
+                      {{ event.toStatus | statusLabel }}
                     }
                     @case ('assigned') {
                       changed the owner
@@ -98,8 +98,8 @@
                     }
                   }
                 </span>
-                @if (e.note) {
-                  <q>{{ e.note }}</q>
+                @if (event.note) {
+                  <q>{{ event.note }}</q>
                 }
               </li>
             }
@@ -118,9 +118,11 @@
           <label class="field">
             <span>Owner</span>
             <select (change)="assign($event)" [disabled]="saving()">
-              <option value="" [selected]="!f.assignee">Unassigned</option>
-              @for (u of users.value(); track u.id) {
-                <option [value]="u.id" [selected]="u.id === f.assignee?.id">{{ u.name }}</option>
+              <option value="" [selected]="!details.assignee">Unassigned</option>
+              @for (user of users.value(); track user.id) {
+                <option [value]="user.id" [selected]="user.id === details.assignee?.id">
+                  {{ user.name }}
+                </option>
               }
             </select>
           </label>
@@ -133,9 +135,9 @@
                 [ngModel]="nextStatus()"
                 (ngModelChange)="nextStatus.set($event)"
               >
-                <option value="">Keep as {{ f.status | statusLabel }}</option>
-                @for (s of allowedMoves(); track s) {
-                  <option [value]="s">{{ s | statusLabel }}</option>
+                <option value="">Keep as {{ details.status | statusLabel }}</option>
+                @for (status of allowedMoves(); track status) {
+                  <option [value]="status">{{ status | statusLabel }}</option>
                 }
               </select>
             </label>
@@ -155,7 +157,7 @@
             </button>
           </form>
         } @else {
-          <p class="muted">Owner: {{ f.assignee?.name ?? 'Unassigned' }}</p>
+          <p class="muted">Owner: {{ details.assignee?.name ?? 'Unassigned' }}</p>
           <p class="muted">You have read-only access.</p>
         }
       </aside>
