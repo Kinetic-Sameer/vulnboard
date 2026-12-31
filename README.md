@@ -167,6 +167,7 @@ and hardening are in [deploy/README.md](deploy/README.md).
 ```bash
 npm test                      # all three apps
 npm run typecheck
+npm run lint                  # readability rules, see docs/code-style.md
 npm run format:check
 ```
 
@@ -196,7 +197,7 @@ panel.unmount();                         // when the host view goes away
 ```
 
 In this repo the Angular side of that is `RemoteHost`
-(`apps/web/src/app/shared/remote-host.ts`), and the URL comes from
+(`apps/web/src/app/components/remote-host.ts`), and the URL comes from
 `public/remotes.json`, so the remote can be redeployed without rebuilding the
 host.
 
@@ -230,6 +231,8 @@ issue and one pull request a day.
   advisories, with rate limits, retries and a cache that outlives an outage.
 - **Day 3:** Threat intel page: CVE search as you type, the newest exploited
   vulnerabilities, and a ranking by chance of exploitation.
+- **Readability:** Folders by role in every app, shorter functions, clearer names,
+  and a CI check that keeps them that way.
 
 ## Licence
 
