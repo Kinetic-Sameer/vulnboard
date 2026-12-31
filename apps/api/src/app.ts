@@ -7,6 +7,7 @@ import type { Config } from './config.js';
 import type { Db } from './db/pool.js';
 import { checkOrigin } from './middleware/check-origin.js';
 import { errorHandler } from './middleware/error-handler.js';
+import { limitApiCalls } from './middleware/rate-limits.js';
 import { readSession } from './middleware/session.js';
 import { TokenService } from './auth/tokens.js';
 import { HttpError } from './utils/errors.js';
@@ -40,6 +41,7 @@ export function createApp(config: Config, db: Db, logger: Logger, outside: Clien
       frameguard: { action: 'deny' },
     }),
   );
+  app.use(limitApiCalls());
   app.use(express.json({ limit: '5mb' }));
   app.use(cookieParser());
   app.use(readSession(tokens));

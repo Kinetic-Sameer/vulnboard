@@ -17,8 +17,8 @@ declare global {
 /** Reads the session cookie, if any, and attaches the user to the request. */
 export function readSession(tokens: TokenService) {
   return async (req: Request, _res: Response, next: NextFunction) => {
-    const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
-    const claims = token ? await tokens.verify(token) : null;
+    // A missing cookie is checked like any other bad token, and fails.
+    const claims = await tokens.verify(String(req.cookies?.[SESSION_COOKIE] ?? ''));
     if (claims) req.user = claims;
     next();
   };

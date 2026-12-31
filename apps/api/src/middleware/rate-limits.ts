@@ -20,6 +20,15 @@ function limitRequests({ message, ...options }: LimitOptions) {
   });
 }
 
+/** A ceiling for everything, far above what one person's browser needs. */
+export const limitApiCalls = () =>
+  limitRequests({
+    windowMs: MINUTE_MS,
+    limit: 600,
+    keyGenerator: (req) => ipKeyGenerator(req.ip ?? ''),
+    message: 'Too many requests. Try again in a minute.',
+  });
+
 /**
  * 10 attempts per 15 minutes per IP and email pair, to slow down guessing
  * without letting one attacker lock everyone out of a shared office IP.
