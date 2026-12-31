@@ -1,0 +1,63 @@
+/**
+ * Records the fixtures in test/fixtures/intel from the real sources:
+ *   npm run fixtures:intel -w apps/api
+ * Entries and fields we do not read are cut to keep the files small. Nothing else is changed.
+ * The tests never call the network, so run this only when a source changes its format.
+ */
+import { writeFile } from 'node:fs/promises';
+
+type Json = Record<string, any>;
+
+async function get(url: string, body?: unknown): Promise<Json> {
+  const res = await fetch(url, body ? { method: 'POST', body: JSON.stringify(body) } : {});
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  return (await res.json()) as Json;
+}
+const save = (name: string, data: unknown) =>
+  writeFile(new URL(`./fixtures/intel/${name}.json`, import.meta.url), `${JSON.stringify(data, null, 2)}\n`);
+
+// KEV: the 110 newest entries, plus Log4Shell.
+const kev = await get('https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json');
+const newest = [...kev['vulnerabilities']].sort((a, b) => b.dateAdded.localeCompare(a.dateAdded)).slice(0, 110);
+const log4shell = kev['vulnerabilities'].find((v: Json) => v['cveID'] === 'CVE-2021-44228');
+await save('kev', { ...kev, vulnerabilities: [...newest, log4shell] });
+
+// EPSS: every CVE above, 100 at a time.
+const cves = [...newest, log4shell].map((v) => v.cveID as string);
+const epss = await get(`https://api.first.org/data/v1/epss?cve=${cves.slice(0, 100).join(',')}`);
+const rest = await get(`https://api.first.org/data/v1/epss?cve=${cves.slice(100).join(',')}`);
+await save('epss', { ...epss, total: epss['total'] + rest['total'], data: [...epss['data'], ...rest['data']] });
+
+// NVD: one CVE, a search that fits on a page, and the first and last page of one that does not.
+const nvd = async (name: string, query: string) => {
+  const page = await get(`https://services.nvd.nist.gov/rest/json/cves/2.0?${query}`);
+  page['vulnerabilities'] = page['vulnerabilities'].map(({ cve }: Json) => ({
+    cve: {
+      id: cve.id,
+      published: cve.published,
+      lastModified: cve.lastModified,
+      vulnStatus: cve.vulnStatus,
+      descriptions: cve.descriptions.filter((d: Json) => d['lang'] === 'en'),
+      metrics: cve.metrics,
+      weaknesses: cve.weaknesses,
+    },
+  }));
+  await save(name, page);
+  return page;
+};
+await nvd('nvd-cve', 'cveId=CVE-2021-44228');
+await nvd('nvd-search-small', 'keywordSearch=path-to-regexp&resultsPerPage=20');
+const first = await nvd('nvd-search-first', 'keywordSearch=openssl&resultsPerPage=20');
+await nvd('nvd-search-last', `keywordSearch=openssl&resultsPerPage=20&startIndex=${first['totalResults'] - 20}`);
+
+// OSV: the axios advisory in samples/npm-audit.json, and a batch with a clean package.
+await save('osv-vulnerability', await get('https://api.osv.dev/v1/vulns/GHSA-jr5f-v2jv-69x6'));
+await save(
+  'osv-batch',
+  await get('https://api.osv.dev/v1/querybatch', {
+    queries: [
+      { package: { name: 'axios', ecosystem: 'npm' }, version: '1.7.0' },
+      { package: { name: 'tslib', ecosystem: 'npm' }, version: '2.8.1' },
+    ],
+  }),
+);

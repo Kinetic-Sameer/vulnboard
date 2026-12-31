@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+// Compose passes an unset variable as an empty string.
+const optionalKey = z
+  .string()
+  .trim()
+  .regex(/^[\x21-\x7e]*$/)
+  .optional()
+  .transform((v) => v || undefined);
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
@@ -9,6 +17,9 @@ const schema = z.object({
   SESSION_HOURS: z.coerce.number().int().min(1).max(72).default(8),
   // Origins allowed to make state-changing requests (comma separated).
   APP_ORIGINS: z.string().default('http://localhost:4200'),
+  // Both optional: they only raise the limits of the outside sources.
+  NVD_API_KEY: optionalKey,
+  GITHUB_TOKEN: optionalKey,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 

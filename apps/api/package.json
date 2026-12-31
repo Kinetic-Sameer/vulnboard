@@ -11,6 +11,7 @@
     "migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
     "seed": "tsx --env-file-if-exists=../../.env src/db/seed.ts",
     "test": "vitest run",
+    "fixtures:intel": "tsx test/record-intel-fixtures.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

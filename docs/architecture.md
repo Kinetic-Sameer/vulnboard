@@ -14,6 +14,7 @@ flowchart LR
   r2 --> static[("risk-summary.js<br/>React remote")]
   r3 --> web["Angular SSR server<br/>(nonce CSP)"]
   api --> db[("PostgreSQL 16")]
+  api --> intel["CISA KEV, NVD, EPSS,<br/>OSV, GitHub advisories"]
   web -. "browser loads remote at runtime" .-> static
 ```
 
@@ -22,7 +23,7 @@ flowchart LR
 | Path | What it is |
 | --- | --- |
 | `packages/contracts` | Types and rules shared by every app: severities, statuses, the status state machine, API shapes, the micro-frontend mount contract. |
-| `apps/api` | Express 5 REST API. Auth, scan import, findings, summary. |
+| `apps/api` | Express 5 REST API. Auth, scan import, findings, summary, threat intelligence. |
 | `apps/web` | Angular 22 host. SSR for public pages, client rendering behind sign-in. |
 | `apps/risk-summary` | React 19 remote, built as one ES module. |
 | `db/migrations` | Plain SQL, applied in order under a Postgres advisory lock. |
@@ -40,6 +41,22 @@ flowchart LR
    transaction (see ADR 0002).
 5. The response gives created, updated and reopened counts; the board and the
    overview refetch.
+
+## Threat intelligence
+
+`/api/intel` answers from outside sources, for viewers and above:
+
+| Route | Returns |
+| --- | --- |
+| `GET /kev?limit=20` | The newest entries in CISA's catalogue of exploited CVEs |
+| `GET /kev/ranked` | The 100 newest of those, highest EPSS score first |
+| `GET /cves?q=openssl` | The 20 newest matches in NVD, or one CVE by id, with exploited ones marked |
+
+The code is in `apps/api/src/intel`: one small client per source, a shared
+`SourceClient` for limits, retries and checks, and `IntelService`, which reads
+and fills the `intel_cache` table. Every answer carries `fetchedAt` and `stale`.
+OSV and GitHub have clients but no route: they are for matching findings to
+CVEs. See ADR 0004.
 
 ## Finding lifecycle
 

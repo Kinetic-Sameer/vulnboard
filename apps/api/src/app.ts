@@ -10,10 +10,18 @@ import { TokenService } from './auth/tokens.js';
 import { HttpError } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { findingRoutes } from './routes/findings.js';
+import { intelRoutes } from './routes/intel.js';
+import { IntelService } from './intel/service.js';
+import type { ClientDeps } from './intel/source-client.js';
 
-export function createApp(config: Config, db: Db, logger: Logger) {
+export function createApp(config: Config, db: Db, logger: Logger, outside: ClientDeps = { fetch }) {
   const app = express();
   const tokens = new TokenService(config.JWT_SECRET, config.SESSION_HOURS);
+
+  const intel = new IntelService(db, logger, outside, {
+    nvdApiKey: config.NVD_API_KEY,
+    githubToken: config.GITHUB_TOKEN,
+  });
 
   app.disable('x-powered-by');
   // The API sits behind nginx in Docker; trust exactly one proxy hop for req.ip.
@@ -38,6 +46,7 @@ export function createApp(config: Config, db: Db, logger: Logger) {
 
   app.use('/api', checkOrigin(config.appOrigins));
   app.use('/api/auth', authRoutes(db, tokens, config.NODE_ENV === 'production'));
+  app.use('/api/intel', intelRoutes(intel));
   app.use('/api', findingRoutes(db));
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));

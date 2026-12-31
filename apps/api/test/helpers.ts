@@ -8,6 +8,7 @@ import { loadConfig } from '../src/config.js';
 import { createPool, type Db } from '../src/db/pool.js';
 import { runMigrations } from '../src/db/migrations.js';
 import { createProject, createUser } from '../src/services/users.js';
+import type { ClientDeps } from '../src/intel/source-client.js';
 
 export const ORIGIN = 'http://localhost:4200';
 export const PASSWORD = 'correct horse battery staple';
@@ -16,8 +17,15 @@ export function sample(name: string): unknown {
   return JSON.parse(readFileSync(fileURLToPath(new URL(`../../../samples/${name}`, import.meta.url)), 'utf8'));
 }
 
+/** Tests never reach the network. A test that needs an outside source passes its own fake. */
+const offline: ClientDeps = {
+  fetch: async (url) => {
+    throw new Error(`Unexpected network call to ${String(url)}`);
+  },
+};
+
 /** Fresh schema, three users, one project and a Supertest agent factory. */
-export async function setupTestApp() {
+export async function setupTestApp(outside: ClientDeps = offline) {
   const config = loadConfig();
   // The next line wipes the schema, so only ever run it against a test database.
   const dbName = new URL(config.DATABASE_URL).pathname.slice(1);
@@ -39,7 +47,7 @@ export async function setupTestApp() {
     viewer: await createUser(db, { email: 'viewer@test.local', name: 'Viewer', role: 'viewer', password: PASSWORD }),
   };
   const project = await createProject(db, { name: 'Test project', repoUrl: null });
-  const app = createApp(config, db, pino({ level: 'silent' }));
+  const app = createApp(config, db, pino({ level: 'silent' }), outside);
 
   // One signed-in agent per role. Logging in for every test would trip the
   // login rate limiter, which is the limiter doing its job.
