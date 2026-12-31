@@ -29,9 +29,9 @@ at runtime, the way it would be inside a larger portal.
   accepting a risk needs a written reason.
 - **Track SLAs**: critical 7 days, high 30, medium 90, low 180. Overdue
   findings are flagged on the overview, the board and the table.
-- **Threat intelligence** (API only so far; the page comes next): the newest
-  entries in CISA's Known Exploited Vulnerabilities catalogue, a CVE search, and
-  exploited CVEs ranked by how likely they are to be exploited again.
+- **Threat intelligence** on its own page: the newest entries in CISA's Known
+  Exploited Vulnerabilities catalogue, a CVE search, and exploited CVEs ranked by
+  how likely they are to be exploited again.
 - **Audit trail**: every status change, assignment, reopen and comment is kept
   on the finding.
 - **Roles**: viewers read, triagers import and change findings, admins create
@@ -41,11 +41,13 @@ at runtime, the way it would be inside a larger portal.
 | --- | --- | --- |
 | ![Overview](docs/screenshots/overview.png) | ![Findings](docs/screenshots/findings.png) | ![Detail](docs/screenshots/detail.png) |
 
+![Threat intel page](docs/screenshots/intel.png)
+
 ## Stack
 
 | | |
 | --- | --- |
-| Front end | Angular 22 (standalone, zoneless, signals, `httpResource`), SSR for public pages, CDK drag and drop, SCSS |
+| Front end | Angular 22 (standalone, zoneless, signals, `httpResource`, NgRx SignalStore on one page), SSR for public pages, CDK drag and drop, SCSS |
 | Micro-frontend | React 19 + Vite library build, mounted into a shadow root through a typed `mount()` contract |
 | API | Node 22, Express 5, zod, `pg`, argon2id, `jose`, helmet, pino |
 | Database | PostgreSQL 16, plain SQL migrations, a view for SLA status |
@@ -226,6 +228,8 @@ issue and one pull request a day.
   again, and updated GitHub Actions, nginx and npm packages.
 - **Day 2:** Threat intelligence in the API: CISA KEV, NVD, EPSS, OSV and GitHub
   advisories, with rate limits, retries and a cache that outlives an outage.
+- **Day 3:** Threat intel page: CVE search as you type, the newest exploited
+  vulnerabilities, and a ranking by chance of exploitation.
 
 ## Licence
 
