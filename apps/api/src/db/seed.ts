@@ -3,8 +3,9 @@ import { fileURLToPath } from 'node:url';
 import type { ScanSource } from '@vulnboard/contracts';
 import { createPool } from './pool.js';
 import { runMigrations } from './migrations.js';
-import { createProject, createUser } from '../services/users.js';
-import { importScan } from '../services/scans.js';
+import { createProject } from '../services/projects.service.js';
+import { createUser } from '../services/users.service.js';
+import { importScan } from '../services/scans.service.js';
 
 /**
  * Demo data: three users (one per role), one project and the sample reports
@@ -26,6 +27,11 @@ if (!url || !password || password.length < 12) {
   process.exit(1);
 }
 
+const SAMPLE_REPORTS: [ScanSource, string][] = [
+  ['npm-audit', 'npm-audit.json'],
+  ['zap', 'zap-baseline.json'],
+  ['trivy', 'trivy-image.json'],
+];
 const samples = fileURLToPath(new URL('../../../../samples/', import.meta.url));
 const db = createPool(url);
 
@@ -35,39 +41,33 @@ try {
     console.log('Demo database wiped.');
   }
   await runMigrations(db);
-  const existing = await db.query("SELECT 1 FROM users WHERE email = 'admin@vulnboard.local'");
-  if (existing.rowCount) {
-    console.log('Demo data already present, nothing to do.');
-  } else {
-    const admin = await createUser(db, { email: 'admin@vulnboard.local', name: 'Alex Admin', role: 'admin', password });
-    await createUser(db, { email: 'triager@vulnboard.local', name: 'Tara Triager', role: 'triager', password });
-    await createUser(db, { email: 'viewer@vulnboard.local', name: 'Vic Viewer', role: 'viewer', password });
-    const project = await createProject(db, {
-      name: 'Storefront web app',
-      repoUrl: 'https://github.com/Kinetic-Sameer/vulnboard',
-    });
-
-    const reports: [ScanSource, string][] = [
-      ['npm-audit', 'npm-audit.json'],
-      ['zap', 'zap-baseline.json'],
-      ['trivy', 'trivy-image.json'],
-    ];
-    for (const [source, file] of reports) {
-      const report = JSON.parse(await readFile(samples + file, 'utf8'));
-      const result = await importScan(db, {
-        projectId: project.id,
-        source,
-        fileName: file,
-        report,
-        importedBy: admin.id,
-      });
-      console.log(`${file}: ${result.created} findings`);
-    }
-    await addDemoHistory(admin.id);
-    console.log('Seeded. Sign in as admin@vulnboard.local, triager@vulnboard.local or viewer@vulnboard.local.');
-  }
+  if (await hasDemoData()) console.log('Demo data already present, nothing to do.');
+  else await addDemoData(password);
 } finally {
   await db.end();
+}
+
+async function hasDemoData(): Promise<boolean> {
+  const { rowCount } = await db.query("SELECT 1 FROM users WHERE email = 'admin@vulnboard.local'");
+  return Boolean(rowCount);
+}
+
+async function addDemoData(password: string): Promise<void> {
+  const admin = await createUser(db, { email: 'admin@vulnboard.local', name: 'Alex Admin', role: 'admin', password });
+  await createUser(db, { email: 'triager@vulnboard.local', name: 'Tara Triager', role: 'triager', password });
+  await createUser(db, { email: 'viewer@vulnboard.local', name: 'Vic Viewer', role: 'viewer', password });
+  const project = await createProject(db, {
+    name: 'Storefront web app',
+    repoUrl: 'https://github.com/Kinetic-Sameer/vulnboard',
+  });
+
+  for (const [source, fileName] of SAMPLE_REPORTS) {
+    const report = JSON.parse(await readFile(samples + fileName, 'utf8'));
+    const result = await importScan(db, { projectId: project.id, source, fileName, report, importedBy: admin.id });
+    console.log(`${fileName}: ${result.created} findings`);
+  }
+  await addDemoHistory(admin.id);
+  console.log('Seeded. Sign in as admin@vulnboard.local, triager@vulnboard.local or viewer@vulnboard.local.');
 }
 
 /**

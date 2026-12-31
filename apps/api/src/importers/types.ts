@@ -18,6 +18,7 @@ export interface NormalisedFinding {
 export class ReportFormatError extends Error {}
 
 export const MAX_FINDINGS_PER_REPORT = 5_000;
+export const MAX_DESCRIPTION_LENGTH = 4_000;
 
 /**
  * Same issue, same fingerprint, across imports. Deliberately leaves out
@@ -26,40 +27,23 @@ export const MAX_FINDINGS_PER_REPORT = 5_000;
  */
 export function fingerprint(
   source: ScanSource,
-  f: Pick<NormalisedFinding, 'ruleId' | 'component' | 'location'>,
+  finding: Pick<NormalisedFinding, 'ruleId' | 'component' | 'location'>,
 ): string {
   return createHash('sha256')
-    .update([source, f.ruleId, f.component ?? '', f.location ?? ''].join('␟'))
+    .update([source, finding.ruleId, finding.component ?? '', finding.location ?? ''].join('␟'))
     .digest('hex');
 }
 
+/** "79", 79 and "cwe-79" all become "CWE-79". ZAP's "-1" and anything else mean no known weakness. */
 export function normaliseCwe(value: unknown): string | null {
-  if (value === undefined || value === null || value === '' || value === '-1' || value === -1) return null;
-  const text = String(value).trim();
-  const digits = text.replace(/^CWE-/i, '');
+  const digits = String(value ?? '')
+    .trim()
+    .replace(/^CWE-/i, '');
   return /^\d+$/.test(digits) ? `CWE-${digits}` : null;
 }
 
 export function clampScore(value: unknown): number | null {
-  const n = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(n) || n < 0 || n > 10) return null;
-  return Math.round(n * 10) / 10;
-}
-
-/** Scanner HTML descriptions (ZAP) to plain text, without pulling in an HTML parser. */
-export function stripHtml(html: string): string {
-  return html
-    .replace(/<\s*br\s*\/?>/gi, '\n')
-    .replace(/<\/p>\s*<p>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&')
-    .trim();
-}
-
-export function truncate(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, max - 3)}...`;
+  const score = Number(value);
+  const isCvss = score >= 0 && score <= 10;
+  return isCvss ? Math.round(score * 10) / 10 : null;
 }

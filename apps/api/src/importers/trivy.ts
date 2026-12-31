@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import type { Severity } from '@vulnboard/contracts';
-import { clampScore, normaliseCwe, ReportFormatError, truncate, type NormalisedFinding } from './types.js';
+import { joinParts, truncate } from '../utils/text.js';
+import {
+  clampScore,
+  MAX_DESCRIPTION_LENGTH,
+  normaliseCwe,
+  ReportFormatError,
+  type NormalisedFinding,
+} from './types.js';
 
 // trivy fs|image --format json (schema version 2).
 const vulnerability = z.object({
@@ -29,41 +36,45 @@ const SEVERITY: Record<string, Severity> = {
   UNKNOWN: 'info',
 };
 
-/** Prefer the NVD score, then any vendor score, else none. */
-function bestScore(cvss: Record<string, { V3Score?: number }> | undefined): number | null {
-  if (!cvss) return null;
-  const nvd = cvss['nvd']?.V3Score;
-  if (nvd !== undefined) return clampScore(nvd);
-  for (const entry of Object.values(cvss)) {
-    if (entry.V3Score !== undefined) return clampScore(entry.V3Score);
-  }
-  return null;
-}
+type Vulnerability = z.infer<typeof vulnerability>;
 
 export function parseTrivy(input: unknown): NormalisedFinding[] {
   const parsed = report.safeParse(input);
   if (!parsed.success) {
     throw new ReportFormatError('This does not look like Trivy JSON output (`--format json`).');
   }
-  const findings: NormalisedFinding[] = [];
-  for (const result of parsed.data.Results) {
-    for (const v of result.Vulnerabilities ?? []) {
-      findings.push({
-        ruleId: v.VulnerabilityID,
-        title: v.Title ?? `${v.VulnerabilityID} in ${v.PkgName}`,
-        description: truncate(
-          [v.Description, v.PrimaryURL && `Reference: ${v.PrimaryURL}`].filter(Boolean).join('\n\n'),
-          4_000,
-        ),
-        severity: SEVERITY[v.Severity.toUpperCase()] ?? 'info',
-        cvssScore: bestScore(v.CVSS),
-        cwe: normaliseCwe(v.CweIDs?.[0]),
-        cve: v.VulnerabilityID.startsWith('CVE-') ? v.VulnerabilityID : null,
-        component: v.InstalledVersion ? `${v.PkgName}@${v.InstalledVersion}` : v.PkgName,
-        location: result.Target,
-        fixAvailable: v.FixedVersion ? `${v.PkgName}@${v.FixedVersion}` : null,
-      });
-    }
-  }
-  return findings;
+  return parsed.data.Results.flatMap((result) =>
+    (result.Vulnerabilities ?? []).map((vulnerability) => toFinding(vulnerability, result.Target)),
+  );
+}
+
+function toFinding(found: Vulnerability, target: string): NormalisedFinding {
+  const id = found.VulnerabilityID;
+  return {
+    ruleId: id,
+    title: found.Title ?? `${id} in ${found.PkgName}`,
+    description: describe(found),
+    severity: SEVERITY[found.Severity.toUpperCase()] ?? 'info',
+    cvssScore: bestScore(found.CVSS),
+    cwe: normaliseCwe(found.CweIDs?.[0]),
+    cve: id.startsWith('CVE-') ? id : null,
+    component: packageAt(found.PkgName, found.InstalledVersion),
+    location: target,
+    fixAvailable: found.FixedVersion ? packageAt(found.PkgName, found.FixedVersion) : null,
+  };
+}
+
+function describe({ Description, PrimaryURL }: Vulnerability): string {
+  return truncate(joinParts([Description, PrimaryURL && `Reference: ${PrimaryURL}`], '\n\n'), MAX_DESCRIPTION_LENGTH);
+}
+
+function packageAt(name: string, version: string | undefined): string {
+  return version ? `${name}@${version}` : name;
+}
+
+/** Prefer the NVD score, then any vendor score, else none. */
+function bestScore(scoresBySource: Vulnerability['CVSS'] = {}): number | null {
+  const scores = [scoresBySource['nvd'], ...Object.values(scoresBySource)].map((source) => source?.V3Score);
+  const best = scores.find((score) => score !== undefined);
+  return best === undefined ? null : clampScore(best);
 }

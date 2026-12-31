@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Severity } from '@vulnboard/contracts';
-import { normaliseCwe, ReportFormatError, stripHtml, truncate, type NormalisedFinding } from './types.js';
+import { joinParts, stripHtml, truncate } from '../utils/text.js';
+import { MAX_DESCRIPTION_LENGTH, normaliseCwe, ReportFormatError, type NormalisedFinding } from './types.js';
 
 // OWASP ZAP "Traditional JSON" report.
 const alert = z.object({
@@ -21,36 +22,43 @@ const report = z.object({
 
 const RISK: Record<string, Severity> = { '3': 'high', '2': 'medium', '1': 'low', '0': 'info' };
 
+const MAX_URLS_SHOWN = 10;
+
+type Alert = z.infer<typeof alert>;
+
 export function parseZap(input: unknown): NormalisedFinding[] {
   const parsed = report.safeParse(input);
   if (!parsed.success) {
     throw new ReportFormatError('This does not look like a ZAP "Traditional JSON" report.');
   }
-  const findings: NormalisedFinding[] = [];
-  for (const site of parsed.data.site) {
-    for (const a of site.alerts) {
-      const uris = [...new Set(a.instances.map((i) => `${i.method ?? 'GET'} ${i.uri}`))];
-      const shown = uris.slice(0, 10).join('\n');
-      const more = uris.length > 10 ? `\n...and ${uris.length - 10} more` : '';
-      findings.push({
-        // One finding per alert type per site; the affected URLs go in the description.
-        ruleId: `zap-${a.alertRef ?? a.pluginid}`,
-        title: a.alert ?? a.name ?? `ZAP alert ${a.pluginid}`,
-        description: truncate(
-          [stripHtml(a.desc), a.solution && `Fix: ${stripHtml(a.solution)}`, uris.length && `Seen on:\n${shown}${more}`]
-            .filter(Boolean)
-            .join('\n\n'),
-          4_000,
-        ),
-        severity: RISK[a.riskcode] ?? 'info',
-        cvssScore: null,
-        cwe: normaliseCwe(a.cweid),
-        cve: null,
-        component: null,
-        location: site['@name'],
-        fixAvailable: null,
-      });
-    }
-  }
-  return findings;
+  return parsed.data.site.flatMap((site) => site.alerts.map((alert) => toFinding(alert, site['@name'])));
+}
+
+/** One finding per alert type per site; the affected URLs go in the description. */
+function toFinding(alert: Alert, siteName: string): NormalisedFinding {
+  return {
+    ruleId: `zap-${alert.alertRef ?? alert.pluginid}`,
+    title: alert.alert ?? alert.name ?? `ZAP alert ${alert.pluginid}`,
+    description: describe(alert),
+    severity: RISK[alert.riskcode] ?? 'info',
+    cvssScore: null,
+    cwe: normaliseCwe(alert.cweid),
+    cve: null,
+    component: null,
+    location: siteName,
+    fixAvailable: null,
+  };
+}
+
+function describe({ desc, solution, instances }: Alert): string {
+  const parts = [stripHtml(desc), solution && `Fix: ${stripHtml(solution)}`, describeUrls(instances)];
+  return truncate(joinParts(parts, '\n\n'), MAX_DESCRIPTION_LENGTH);
+}
+
+function describeUrls(instances: Alert['instances']): string | null {
+  const urls = [...new Set(instances.map(({ method, uri }) => `${method ?? 'GET'} ${uri}`))];
+  if (!urls.length) return null;
+  const hidden = urls.length - MAX_URLS_SHOWN;
+  const shown = urls.slice(0, MAX_URLS_SHOWN);
+  return joinParts(['Seen on:', ...shown, hidden > 0 && `...and ${hidden} more`], '\n');
 }

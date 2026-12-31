@@ -26,28 +26,28 @@ export interface FindingRow {
   overdue: boolean;
 }
 
-export function toFinding(r: FindingRow): Finding {
+export function toFinding(row: FindingRow): Finding {
   return {
-    id: r.id,
-    projectId: r.project_id,
-    source: r.source,
-    ruleId: r.rule_id,
-    title: r.title,
-    description: r.description,
-    severity: r.severity,
-    cvssScore: r.cvss_score,
-    cwe: r.cwe,
-    cve: r.cve,
-    component: r.component,
-    location: r.location,
-    fixAvailable: r.fix_available,
-    status: r.status,
-    assignee: r.assignee_id ? { id: r.assignee_id, name: r.assignee_name ?? '' } : null,
-    firstSeen: r.first_seen,
-    lastSeen: r.last_seen,
-    dueAt: r.due_at,
-    resolvedAt: r.resolved_at,
-    overdue: r.overdue,
+    id: row.id,
+    projectId: row.project_id,
+    source: row.source,
+    ruleId: row.rule_id,
+    title: row.title,
+    description: row.description,
+    severity: row.severity,
+    cvssScore: row.cvss_score,
+    cwe: row.cwe,
+    cve: row.cve,
+    component: row.component,
+    location: row.location,
+    fixAvailable: row.fix_available,
+    status: row.status,
+    assignee: row.assignee_id ? { id: row.assignee_id, name: row.assignee_name ?? '' } : null,
+    firstSeen: row.first_seen,
+    lastSeen: row.last_seen,
+    dueAt: row.due_at,
+    resolvedAt: row.resolved_at,
+    overdue: row.overdue,
   };
 }
 
@@ -62,14 +62,14 @@ export interface EventRow {
   created_at: string;
 }
 
-export function toEvent(r: EventRow): FindingEvent {
+export function toEvent(row: EventRow): FindingEvent {
   return {
-    id: r.id,
-    type: r.type,
-    fromStatus: r.from_status,
-    toStatus: r.to_status,
-    note: r.note,
-    actor: r.actor_id ? { id: r.actor_id, name: r.actor_name ?? '' } : null,
-    createdAt: r.created_at,
+    id: row.id,
+    type: row.type,
+    fromStatus: row.from_status,
+    toStatus: row.to_status,
+    note: row.note,
+    actor: row.actor_id ? { id: row.actor_id, name: row.actor_name ?? '' } : null,
+    createdAt: row.created_at,
   };
 }

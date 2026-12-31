@@ -1,7 +1,8 @@
 import type { Logger } from 'pino';
 import type { CveSearchResult, EpssScore, KevList, KevRanking } from '@vulnboard/contracts';
 import type { Db } from '../db/pool.js';
-import { HttpError } from '../lib/errors.js';
+import { chunk } from '../utils/arrays.js';
+import { HttpError } from '../utils/errors.js';
 import { IntelCache, type CacheEntry } from './cache.js';
 import { EPSS_BATCH_SIZE, EpssClient } from './epss.js';
 import { GithubAdvisoryClient, type GithubAdvisory } from './github-advisories.js';
@@ -82,7 +83,7 @@ export class IntelService {
   async rankedKev(): Promise<KevRanking> {
     const { value, fetchedAt, stale } = await this.kevCatalog();
     const newest = value.entries.slice(0, RANKED_CVES);
-    const epss = await this.epssScores(newest.map((e) => e.cve));
+    const epss = await this.epssScores(newest.map((entry) => entry.cve));
     const items = newest.map((entry) => ({ ...entry, epss: epss.scores.get(entry.cve) ?? null }));
     // The sort is stable, so CVEs with no score stay newest first at the end.
     items.sort((a, b) => (b.epss?.score ?? -1) - (a.epss?.score ?? -1));
@@ -96,33 +97,44 @@ export class IntelService {
   async epssScores(cves: string[]): Promise<{ scores: Map<string, EpssScore>; stale: boolean; missing: boolean }> {
     const wanted = [...new Set(cves)];
     const known = await this.cache.getMany<EpssScore | null>(EPSS.source, wanted);
-    const due = wanted.filter((cve) => !isFresh(known.get(cve), EPSS.ttl));
-
-    const batches: string[][] = [];
-    for (let i = 0; i < due.length; i += EPSS_BATCH_SIZE) batches.push(due.slice(i, i + EPSS_BATCH_SIZE));
-    const failed: string[] = [];
-    const worker = async () => {
-      for (let batch = batches.shift(); batch; batch = batches.shift()) {
-        try {
-          const found = await this.epss.scores(batch);
-          const answers = new Map(batch.map((cve) => [cve, found.get(cve) ?? null]));
-          await this.cache.put(EPSS.source, answers);
-          for (const [cve, value] of answers) known.set(cve, { value, fetchedAt: new Date().toISOString() });
-        } catch (err) {
-          this.report(err);
-          failed.push(...batch);
-        }
-      }
-    };
-    await Promise.all(Array.from({ length: EPSS_CONCURRENCY }, worker));
+    const outdated = wanted.filter((cve) => !isFresh(known.get(cve), EPSS.ttl));
+    const unanswered = await this.refreshEpss(outdated, known);
 
     const scores = new Map<string, EpssScore>();
     for (const [cve, entry] of known) if (entry.value) scores.set(cve, entry.value);
     return {
       scores,
-      stale: failed.some((cve) => known.has(cve)),
-      missing: failed.some((cve) => !known.has(cve)),
+      stale: unanswered.some((cve) => known.has(cve)),
+      missing: unanswered.some((cve) => !known.has(cve)),
     };
+  }
+
+  /** Fetches scores in batches and adds them to `known`. Returns the CVEs EPSS did not answer for. */
+  private async refreshEpss(cves: string[], known: Map<string, CacheEntry<EpssScore | null>>): Promise<string[]> {
+    const batches = chunk(cves, EPSS_BATCH_SIZE);
+    const unanswered: string[] = [];
+    const worker = async () => {
+      for (let batch = batches.shift(); batch; batch = batches.shift()) {
+        const answers = await this.fetchEpssBatch(batch);
+        if (!answers) unanswered.push(...batch);
+        for (const [cve, value] of answers ?? []) known.set(cve, { value, fetchedAt: new Date().toISOString() });
+      }
+    };
+    await Promise.all(Array.from({ length: EPSS_CONCURRENCY }, worker));
+    return unanswered;
+  }
+
+  /** Null when EPSS is down. A CVE that has no score yet is stored as null, so it is not asked for again. */
+  private async fetchEpssBatch(cves: string[]): Promise<Map<string, EpssScore | null> | null> {
+    try {
+      const found = await this.epss.scores(cves);
+      const answers = new Map(cves.map((cve) => [cve, found.get(cve) ?? null]));
+      await this.cache.put(EPSS.source, answers);
+      return answers;
+    } catch (error) {
+      this.logSourceFailure(error);
+      return null;
+    }
   }
 
   /** CVEs that mention the words, newest first, marked when they are known to be exploited. */
@@ -131,7 +143,7 @@ export class IntelService {
     const found = await this.load<NvdSearch>(SEARCH, query, () => this.nvd.search(query));
     // The search is still useful without the KEV marks.
     const kev = await this.kevCatalog().catch(() => null);
-    const exploited = new Set(kev?.value.entries.map((e) => e.cve));
+    const exploited = new Set(kev?.value.entries.map((entry) => entry.cve));
     return {
       total: found.value.total,
       items: found.value.items.map((cve) => ({ ...cve, kev: kev ? exploited.has(cve.id) : null })),
@@ -173,14 +185,14 @@ export class IntelService {
       await this.cache.put(source, new Map([[key, value]]));
       return { value, fetchedAt: new Date().toISOString(), stale: false };
     } catch (err) {
-      this.report(err);
+      this.logSourceFailure(err);
       if (known) return { ...known, stale: true };
       throw new HttpError(503, 'This threat intelligence source is not answering. Try again in a minute.');
     }
   }
 
   /** Logs a source that let us down. Anything else is our own bug, so it is thrown. */
-  private report(err: unknown): void {
+  private logSourceFailure(err: unknown): void {
     if (!(err instanceof SourceError)) throw err;
     this.logger.warn({ source: err.source, status: err.status, reason: err.message }, 'Threat intel source failed');
   }

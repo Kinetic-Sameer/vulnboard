@@ -19,7 +19,7 @@ export class RateLimiter {
   async take(deadline: number): Promise<boolean> {
     for (;;) {
       const now = this.now();
-      while (this.calls.length && this.calls[0]! <= now - this.windowMs) this.calls.shift();
+      this.forgetCallsBefore(now - this.windowMs);
       if (this.calls.length < this.max) {
         this.calls.push(now);
         return true;
@@ -28,5 +28,9 @@ export class RateLimiter {
       if (freeAt > deadline) return false;
       await this.wait(freeAt - now);
     }
+  }
+
+  private forgetCallsBefore(time: number): void {
+    while (this.calls.length && this.calls[0]! <= time) this.calls.shift();
   }
 }
