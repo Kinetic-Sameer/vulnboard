@@ -37,10 +37,12 @@
         </p>
         <label class="field">
           <span>Scanner</span>
-          <select [value]="source()" (change)="source.set($any($event.target).value)">
-            <option value="" disabled>Choose the tool</option>
+          <select (change)="source.set($any($event.target).value)">
+            <option value="" disabled [selected]="!source()">Choose the tool</option>
             @for (scanner of sources; track scanner) {
-              <option [value]="scanner">{{ sourceLabels[scanner] }}</option>
+              <option [value]="scanner" [selected]="scanner === source()">
+                {{ sourceLabels[scanner] }}
+              </option>
             }
           </select>
         </label>
