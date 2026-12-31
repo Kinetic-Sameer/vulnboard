@@ -16,6 +16,7 @@
       [routerLinkActiveOptions]="{ exact: false }"
       >Findings</a
     >
+    <a routerLink="intel" routerLinkActive="active" ariaCurrentWhenActive="page">Threat intel</a>
     @if (session.can('triager')) {
       <a routerLink="import" routerLinkActive="active" ariaCurrentWhenActive="page">Import</a>
     }
