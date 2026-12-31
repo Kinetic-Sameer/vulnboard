@@ -1,0 +1,245 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Threat intel</h1>
+      <p>What attackers are using now, from CISA, FIRST and NVD.</p>
+    </div>
+  </div>
+
+  <section class="card panel" aria-labelledby="search-h">
+    <h2 id="search-h">Search CVEs</h2>
+    <form role="search" (submit)="$event.preventDefault(); store.searchNow()">
+      <label class="field">
+        <span>Product, package or CVE id</span>
+        <input
+          #box
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="openssl or CVE-2021-44228"
+          aria-describedby="search-hint"
+          (input)="store.type(box.value)"
+        />
+      </label>
+      <p id="search-hint" class="muted small">
+        Type at least 3 characters. Results come from the National Vulnerability Database.
+      </p>
+    </form>
+
+    @let search = store.search();
+    <p class="sr-only" role="status">
+      @switch (search.status) {
+        @case ('loading') {
+          Searching
+        }
+        @case ('ready') {
+          {{ search.value.total | number }} {{ search.value.total === 1 ? 'match' : 'matches' }}
+        }
+      }
+    </p>
+
+    @switch (search.status) {
+      @case ('loading') {
+        <div class="skeletons" aria-hidden="true">
+          @for (n of [1, 2, 3]; track n) {
+            <div class="skeleton"></div>
+          }
+        </div>
+      }
+      @case ('error') {
+        <div class="alert error" role="alert">
+          <span>{{ search.message }}</span>
+          <button class="btn small" type="button" (click)="store.searchNow()">Try again</button>
+        </div>
+      }
+      @case ('ready') {
+        @let found = search.value;
+        @if (found.stale) {
+          <p class="alert">
+            NVD is not answering. These results are from {{ found.fetchedAt | relative }}.
+          </p>
+        }
+        @if (found.items.length === 0) {
+          <p class="muted">No CVE matches. Try a shorter or more general word.</p>
+        } @else {
+          @if (found.total > found.items.length) {
+            <p class="muted small">
+              The newest {{ found.items.length }} of {{ found.total | number }} matches.
+            </p>
+          }
+          <ul class="list">
+            @for (cve of found.items; track cve.id) {
+              <li>
+                <div class="line">
+                  <a class="mono" [href]="nvdUrl(cve.id)" target="_blank" rel="noreferrer">{{
+                    cve.id
+                  }}</a>
+                  @if (cve.score; as score) {
+                    <vb-severity [severity]="score.severity" [score]="score.score" />
+                    <span class="muted small">CVSS {{ score.version }}</span>
+                  } @else {
+                    <span class="muted small">No score yet</span>
+                  }
+                  @if (cve.kev) {
+                    <span class="tag danger">Exploited</span>
+                  }
+                  <span class="muted small end">{{ cve.published | date: 'd MMM y' }}</span>
+                </div>
+                <p class="clamp">{{ cve.description }}</p>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+
+  <div class="split">
+    <section
+      class="card panel"
+      aria-labelledby="kev-h"
+      [attr.aria-busy]="store.kev().status === 'loading'"
+    >
+      @let kev = store.kev();
+      <h2 id="kev-h">Newest exploited vulnerabilities</h2>
+      @switch (kev.status) {
+        @case ('loading') {
+          <p class="sr-only" role="status">Loading the newest exploited vulnerabilities</p>
+          <div class="skeletons" aria-hidden="true">
+            @for (n of placeholders; track n) {
+              <div class="skeleton tall"></div>
+            }
+          </div>
+        }
+        @case ('error') {
+          <div class="alert error" role="alert">
+            <span>{{ kev.message }}</span>
+            <button class="btn small" type="button" (click)="store.loadKev()">Try again</button>
+          </div>
+        }
+        @case ('ready') {
+          @if (kev.value.stale) {
+            <p class="alert">
+              CISA's catalogue is not answering. This copy is from
+              {{ kev.value.fetchedAt | relative }}.
+            </p>
+          }
+          <p class="muted small">
+            {{ kev.value.total | number }} in CISA's catalogue, version
+            {{ kev.value.catalogVersion }}.
+          </p>
+          <ul class="list">
+            @for (entry of kev.value.items; track entry.cve) {
+              <li>
+                <div class="line">
+                  <a class="mono" [href]="nvdUrl(entry.cve)" target="_blank" rel="noreferrer">{{
+                    entry.cve
+                  }}</a>
+                  @if (entry.ransomware) {
+                    <span class="tag danger">Ransomware</span>
+                  }
+                  <span class="muted small end">Added {{ entry.dateAdded | date: 'd MMM y' }}</span>
+                </div>
+                <h3>{{ entry.name }}</h3>
+                <p class="clamp">{{ entry.description }}</p>
+              </li>
+            } @empty {
+              <li class="muted">The catalogue is empty.</li>
+            }
+          </ul>
+        }
+      }
+    </section>
+
+    <section
+      class="card panel"
+      aria-labelledby="ranked-h"
+      [attr.aria-busy]="store.ranking().status === 'loading'"
+    >
+      @let ranking = store.ranking();
+      <h2 id="ranked-h">Most likely to be exploited next</h2>
+      @switch (ranking.status) {
+        @case ('loading') {
+          <p class="sr-only" role="status">Loading the exploit ranking</p>
+          <div class="skeletons" aria-hidden="true">
+            @for (n of placeholders; track n) {
+              <div class="skeleton"></div>
+            }
+          </div>
+        }
+        @case ('error') {
+          <div class="alert error" role="alert">
+            <span>{{ ranking.message }}</span>
+            <button class="btn small" type="button" (click)="store.loadRanking()">Try again</button>
+          </div>
+        }
+        @case ('ready') {
+          @if (ranking.value.epssMissing) {
+            <p class="alert">
+              FIRST is not answering, so some scores are missing and the order may be wrong.
+            </p>
+          } @else if (ranking.value.stale) {
+            <p class="alert">A source is not answering. These are the last scores we have.</p>
+          }
+          <p class="muted small">
+            The {{ ranking.value.items.length }} newest exploited CVEs, by the chance of being
+            exploited in the next 30 days (EPSS).
+          </p>
+          <div class="table-scroll">
+            <table class="table" id="ranked-table">
+              <thead>
+                <tr>
+                  <th scope="col">CVE</th>
+                  <th scope="col">Product</th>
+                  <th scope="col" class="num">Chance</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (entry of store.rankedItems(); track entry.cve) {
+                  <tr>
+                    <td>
+                      <a class="mono" [href]="nvdUrl(entry.cve)" target="_blank" rel="noreferrer">{{
+                        entry.cve
+                      }}</a>
+                      @if (entry.ransomware) {
+                        <span class="tag danger">Ransomware</span>
+                      }
+                    </td>
+                    <td>{{ entry.vendor }} {{ entry.product }}</td>
+                    <td class="num">
+                      @if (entry.epss; as epss) {
+                        {{ epss.score | probability }}
+                      } @else {
+                        <span class="muted">No score</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3" class="muted">Nothing to rank.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (ranking.value.items.length > rankedShown) {
+            <button
+              class="btn small"
+              type="button"
+              aria-controls="ranked-table"
+              [attr.aria-expanded]="store.showAllRanked()"
+              (click)="store.toggleRanked()"
+            >
+              {{
+                store.showAllRanked()
+                  ? 'Show the top ' + rankedShown
+                  : 'Show all ' + ranking.value.items.length
+              }}
+            </button>
+          }
+        }
+      }
+    </section>
+  </div>
+</div>

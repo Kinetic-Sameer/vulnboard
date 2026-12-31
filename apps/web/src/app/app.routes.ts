@@ -40,6 +40,11 @@ export const routes: Routes = [
           import('./features/findings/finding-detail').then((m) => m.FindingDetailPage),
       },
       {
+        path: 'intel',
+        title: 'Threat intel | VulnBoard',
+        loadComponent: () => import('./features/intel/intel').then((m) => m.Intel),
+      },
+      {
         path: 'import',
         title: 'Import a scan | VulnBoard',
         loadComponent: () => import('./features/import/import-scan').then((m) => m.ImportScan),

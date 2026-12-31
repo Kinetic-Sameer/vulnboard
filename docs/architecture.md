@@ -58,6 +58,18 @@ and fills the `intel_cache` table. Every answer carries `fetchedAt` and `stale`.
 OSV and GitHub have clients but no route: they are for matching findings to
 CVEs. See ADR 0004.
 
+The page is `apps/web/src/app/features/intel`, loaded only when it is opened. It
+is the one page that uses NgRx SignalStore. The other pages load one thing each,
+which `httpResource` does well. This one has three independent loads and a search
+that has to wait for a pause in typing, drop answers that arrive too late and
+search at once on Enter. The store keeps that in one place, away from the
+template. It lives as long as the page does, so nothing is shared across the app.
+
+- A search starts 500 ms after the last key, from 3 characters.
+- Each panel loads, fails and retries by itself, so one source being down does
+  not blank the page.
+- When the API answers from an old copy (`stale`), the panel says so.
+
 ## Finding lifecycle
 
 ```mermaid
