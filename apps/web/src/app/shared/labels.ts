@@ -63,3 +63,18 @@ export class RelativeTimePipe implements PipeTransform {
     return iso ? relativeTime(iso) : '';
   }
 }
+
+/** "42%", "0.3%", "<0.1%". One decimal only where it matters: below 10% and near certainty. */
+export function probability(p: number): string {
+  const percent = p * 100;
+  if (percent > 0 && percent < 0.1) return '<0.1%';
+  if (percent > 99.9 && percent < 100) return '>99.9%';
+  return `${percent.toFixed(percent < 10 || percent > 99 ? 1 : 0).replace(/\.0$/, '')}%`;
+}
+
+@Pipe({ name: 'probability' })
+export class ProbabilityPipe implements PipeTransform {
+  transform(p: number): string {
+    return probability(p);
+  }
+}
