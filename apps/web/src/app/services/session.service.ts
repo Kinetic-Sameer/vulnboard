@@ -1,18 +1,16 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import type { Role, User } from '@vulnboard/contracts';
+import { hasRole, type Role, type User } from '@vulnboard/contracts';
 import { firstValueFrom } from 'rxjs';
-import { Api } from './api';
-
-const RANK: Record<Role, number> = { viewer: 0, triager: 1, admin: 2 };
+import { ApiService } from './api.service';
 
 /**
  * Who is signed in. The session itself lives in an httpOnly cookie the app
  * cannot read, so the source of truth is GET /api/auth/me.
  */
 @Injectable({ providedIn: 'root' })
-export class Session {
-  private readonly api = inject(Api);
+export class SessionService {
+  private readonly api = inject(ApiService);
   private readonly router = inject(Router);
 
   private readonly _user = signal<User | null>(null);
@@ -24,9 +22,9 @@ export class Session {
   /** Asks the API once per page load; later callers share the answer. */
   restore(): Promise<User | null> {
     this.checked ??= firstValueFrom(this.api.me()).then(
-      (u) => {
-        this._user.set(u);
-        return u;
+      (user) => {
+        this._user.set(user);
+        return user;
       },
       () => null,
     );
@@ -54,6 +52,6 @@ export class Session {
 
   can(minimum: Role): boolean {
     const user = this._user();
-    return !!user && RANK[user.role] >= RANK[minimum];
+    return user !== null && hasRole(user.role, minimum);
   }
 }

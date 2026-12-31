@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { Severity } from '@vulnboard/contracts';
-import { SEVERITY_LABELS } from './labels';
+import { SEVERITY_LABELS } from '../constants/labels';
 
 @Component({
   selector: 'vb-severity',

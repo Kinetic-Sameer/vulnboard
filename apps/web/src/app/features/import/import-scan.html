@@ -12,13 +12,7 @@
   @if (!session.can('triager')) {
     <p class="alert">Only triagers and admins can import scans.</p>
   } @else {
-    <label
-      class="drop card"
-      [class.dragging]="dragging()"
-      (dragover)="$event.preventDefault(); dragging.set(true)"
-      (dragleave)="dragging.set(false)"
-      (drop)="onDrop($event)"
-    >
+    <label class="drop card" (vbFileDrop)="open($event)">
       <input
         class="sr-only"
         type="file"

@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { MountFn } from '@vulnboard/contracts';
-import { Remotes } from '../core/remotes';
+import { RemotesService } from '../services/remotes.service';
 import { RemoteHost } from './remote-host';
 
 interface Props {
@@ -33,7 +33,9 @@ describe('RemoteHost', () => {
   beforeEach(() => {
     calls.length = 0;
     TestBed.configureTestingModule({
-      providers: [{ provide: Remotes, useValue: { load: () => Promise.resolve({ mount }) } }],
+      providers: [
+        { provide: RemotesService, useValue: { load: () => Promise.resolve({ mount }) } },
+      ],
     });
   });
 
@@ -54,7 +56,7 @@ describe('RemoteHost', () => {
   });
 
   it('shows a fallback instead of breaking the page when a remote fails', async () => {
-    TestBed.overrideProvider(Remotes, {
+    TestBed.overrideProvider(RemotesService, {
       useValue: { load: () => Promise.reject(new Error('offline')) },
     });
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);

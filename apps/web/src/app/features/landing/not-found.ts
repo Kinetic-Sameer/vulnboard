@@ -13,4 +13,4 @@ import { RouterLink } from '@angular/router';
     </main>
   `,
 })
-export class NotFound {}
+export class NotFoundPage {}

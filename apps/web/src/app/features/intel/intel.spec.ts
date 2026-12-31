@@ -7,7 +7,7 @@ import {
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { CveSearchResult, KevList, KevRanking } from '@vulnboard/contracts';
 import { vi } from 'vitest';
-import { Intel } from './intel';
+import { IntelPage } from './intel';
 import { SEARCH_DELAY_MS } from './intel-store';
 
 const entry = (cve: string, ransomware = false) => ({
@@ -57,7 +57,7 @@ const found = (id: string, over: Partial<CveSearchResult> = {}): CveSearchResult
 });
 
 describe('Threat intel page', () => {
-  let fixture: ComponentFixture<Intel>;
+  let fixture: ComponentFixture<IntelPage>;
   let http: HttpTestingController;
   let page: HTMLElement;
 
@@ -67,7 +67,7 @@ describe('Threat intel page', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(Intel);
+    fixture = TestBed.createComponent(IntelPage);
     fixture.detectChanges();
     page = fixture.nativeElement as HTMLElement;
   });

@@ -36,6 +36,18 @@ function contentSecurityPolicy(nonce: string): string {
   ].join('; ');
 }
 
+async function sendHtmlWithNonce(page: Response, res: express.Response): Promise<void> {
+  const nonce = randomBytes(16).toString('base64');
+  const html = (await page.text()).replaceAll(NONCE_PLACEHOLDER, nonce);
+  page.headers.forEach((value, name) => {
+    // The length changes with the nonce, so Express works it out again.
+    if (name !== 'content-length') res.setHeader(name, value);
+  });
+  res.setHeader('Content-Security-Policy', contentSecurityPolicy(nonce));
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(page.status).send(html);
+}
+
 app.use(
   express.static(browserDistFolder, {
     maxAge: '1y',
@@ -54,16 +66,8 @@ app.use(async (req, res, next) => {
     if (!response) return next();
 
     const isHtml = response.headers.get('content-type')?.includes('text/html');
-    if (!isHtml) return void (await writeResponseToNodeResponse(response, res));
-
-    const nonce = randomBytes(16).toString('base64');
-    const html = (await response.text()).replaceAll(NONCE_PLACEHOLDER, nonce);
-    response.headers.forEach((value, key) => {
-      if (key !== 'content-length') res.setHeader(key, value);
-    });
-    res.setHeader('Content-Security-Policy', contentSecurityPolicy(nonce));
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(response.status).send(html);
+    if (isHtml) await sendHtmlWithNonce(response, res);
+    else await writeResponseToNodeResponse(response, res);
   } catch (err) {
     next(err);
   }

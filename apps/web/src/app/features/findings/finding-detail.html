@@ -150,11 +150,7 @@
                 [required]="noteRequired()"
               ></textarea>
             </label>
-            <button
-              class="btn primary"
-              type="submit"
-              [disabled]="saving() || (!nextStatus() && !note().trim())"
-            >
+            <button class="btn primary" type="submit" [disabled]="saving() || !hasTriageInput()">
               {{ saving() ? 'Saving...' : nextStatus() ? 'Save' : 'Add note' }}
             </button>
           </form>

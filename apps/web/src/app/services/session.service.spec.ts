@@ -2,17 +2,17 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { Session } from './session';
+import { SessionService } from './session.service';
 
-describe('Session', () => {
-  let session: Session;
+describe('SessionService', () => {
+  let session: SessionService;
   let http: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    session = TestBed.inject(Session);
+    session = TestBed.inject(SessionService);
     http = TestBed.inject(HttpTestingController);
   });
 

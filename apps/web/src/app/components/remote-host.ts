@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { RemoteHandle } from '@vulnboard/contracts';
-import { Remotes } from '../core/remotes';
+import { RemotesService } from '../services/remotes.service';
 
 /**
  * Renders a micro-frontend from remotes.json inside a shadow root, so its
@@ -45,26 +45,14 @@ export class RemoteHost<P> {
   readonly props = input.required<P>();
   readonly label = input('This panel');
 
-  private readonly remotes = inject(Remotes);
+  private readonly remotes = inject(RemotesService);
   private readonly outlet = viewChild.required<ElementRef<HTMLElement>>('outlet');
   protected readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
   private handle: RemoteHandle<P> | null = null;
 
   constructor() {
     // Remotes are browser-only. afterNextRender never runs during SSR.
-    afterNextRender(async () => {
-      try {
-        const remote = await this.remotes.load<P>(this.name());
-        const root = this.outlet().nativeElement.attachShadow({ mode: 'open' });
-        const mountPoint = document.createElement('div');
-        root.append(mountPoint);
-        this.handle = remote.mount(mountPoint, this.props());
-        this.state.set('ready');
-      } catch (err) {
-        console.error(`Remote "${this.name()}" failed to load`, err);
-        this.state.set('failed');
-      }
-    });
+    afterNextRender(() => this.mountRemote());
 
     effect(() => {
       const props = this.props();
@@ -72,5 +60,19 @@ export class RemoteHost<P> {
     });
 
     inject(DestroyRef).onDestroy(() => this.handle?.unmount());
+  }
+
+  private async mountRemote(): Promise<void> {
+    try {
+      const remote = await this.remotes.load<P>(this.name());
+      const root = this.outlet().nativeElement.attachShadow({ mode: 'open' });
+      const mountPoint = document.createElement('div');
+      root.append(mountPoint);
+      this.handle = remote.mount(mountPoint, this.props());
+      this.state.set('ready');
+    } catch (error) {
+      console.error(`Remote "${this.name()}" failed to load`, error);
+      this.state.set('failed');
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { probability, relativeTime } from './labels';
+import { relativeTime } from './relative-time';
 
 describe('relativeTime', () => {
   const now = Date.parse('2026-12-12T12:00:00Z');
@@ -11,19 +11,5 @@ describe('relativeTime', () => {
 
   it('says "just now" for anything under a minute', () => {
     expect(relativeTime('2026-12-12T11:59:40Z', now)).toBe('just now');
-  });
-});
-
-describe('probability', () => {
-  it('keeps small and near-certain chances apart from 0% and 100%', () => {
-    expect([0, 0.0004, 0.012, 0.42, 0.99844, 0.9996, 1].map(probability)).toEqual([
-      '0%',
-      '<0.1%',
-      '1.2%',
-      '42%',
-      '99.8%',
-      '>99.9%',
-      '100%',
-    ]);
   });
 });

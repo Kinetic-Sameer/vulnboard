@@ -19,7 +19,7 @@ export interface FindingChange {
 
 /** Thin, typed wrapper over the REST API for anything that changes data. Reads use httpResource. */
 @Injectable({ providedIn: 'root' })
-export class Api {
+export class ApiService {
   private readonly http = inject(HttpClient);
 
   login(email: string, password: string): Observable<User> {
@@ -48,13 +48,4 @@ export class Api {
   ): Observable<ImportResult> {
     return this.http.post<ImportResult>(`/api/projects/${projectId}/scans`, body);
   }
-}
-
-/** Pulls the user-facing message out of an API error response. */
-export function errorMessage(
-  err: unknown,
-  fallback = 'Something went wrong. Please try again.',
-): string {
-  const body = (err as { error?: { error?: unknown } })?.error;
-  return typeof body?.error === 'string' ? body.error : fallback;
 }

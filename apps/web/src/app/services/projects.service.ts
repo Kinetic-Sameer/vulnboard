@@ -1,14 +1,15 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
 import type { Project } from '@vulnboard/contracts';
-import { Session } from './session';
+import { readStored, writeStored } from '../utils/local-storage';
+import { SessionService } from './session.service';
 
 const STORAGE_KEY = 'vb.project';
 
 /** The project the user is working in, shared by every page. */
 @Injectable({ providedIn: 'root' })
-export class Projects {
-  private readonly session = inject(Session);
+export class ProjectsService {
+  private readonly session = inject(SessionService);
 
   readonly list = httpResource<Project[]>(
     () => (this.session.signedIn() ? '/api/projects' : undefined),
@@ -17,37 +18,21 @@ export class Projects {
     },
   );
 
-  private readonly chosenId = signal<string | null>(readStored());
+  private readonly chosenId = signal<string | null>(readStored(STORAGE_KEY));
 
   readonly current = computed<Project | null>(() => {
     const projects = this.list.value();
-    return projects.find((p) => p.id === this.chosenId()) ?? projects[0] ?? null;
+    return projects.find((project) => project.id === this.chosenId()) ?? projects[0] ?? null;
   });
 
   constructor() {
     effect(() => {
       const id = this.current()?.id;
-      if (id) writeStored(id);
+      if (id) writeStored(STORAGE_KEY, id);
     });
   }
 
   select(id: string): void {
     this.chosenId.set(id);
-  }
-}
-
-// localStorage can be missing (SSR) or throw (private mode, blocked storage).
-function readStored(): string | null {
-  try {
-    return globalThis.localStorage?.getItem(STORAGE_KEY) ?? null;
-  } catch {
-    return null;
-  }
-}
-function writeStored(id: string): void {
-  try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, id);
-  } catch {
-    /* not important */
   }
 }

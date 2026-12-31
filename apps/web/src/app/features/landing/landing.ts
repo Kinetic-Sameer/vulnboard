@@ -8,7 +8,7 @@ import { RouterLink } from '@angular/router';
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
 })
-export class Landing {
+export class LandingPage {
   protected readonly steps = [
     {
       title: 'Import',

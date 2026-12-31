@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Projects } from '../../core/projects';
-import { Session } from '../../core/session';
+import { ProjectsService } from '../../services/projects.service';
+import { SessionService } from '../../services/session.service';
 
 @Component({
   selector: 'vb-shell',
@@ -11,8 +11,8 @@ import { Session } from '../../core/session';
   styleUrl: './shell.scss',
 })
 export class Shell {
-  protected readonly session = inject(Session);
-  protected readonly projects = inject(Projects);
+  protected readonly session = inject(SessionService);
+  protected readonly projects = inject(ProjectsService);
   private readonly router = inject(Router);
 
   protected async signOut(): Promise<void> {

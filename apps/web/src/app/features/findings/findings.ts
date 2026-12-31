@@ -2,15 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { httpResource } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { SEVERITIES, STATUSES, type Finding, type Page } from '@vulnboard/contracts';
-import { Projects } from '../../core/projects';
-import {
-  RelativeTimePipe,
-  SEVERITY_LABELS,
-  SourceLabelPipe,
-  STATUS_LABELS,
-  StatusLabelPipe,
-} from '../../shared/labels';
-import { SeverityBadge } from '../../shared/severity-badge';
+import { ProjectsService } from '../../services/projects.service';
+import { SEVERITY_LABELS, STATUS_LABELS } from '../../constants/labels';
+import { RelativeTimePipe } from '../../pipes/relative-time.pipe';
+import { SourceLabelPipe } from '../../pipes/source-label.pipe';
+import { StatusLabelPipe } from '../../pipes/status-label.pipe';
+import { SeverityBadge } from '../../components/severity-badge';
+import { definedParams, splitList } from '../../utils/query-params';
 
 const PAGE_SIZE = 25;
 
@@ -25,7 +23,7 @@ const PAGE_SIZE = 25;
   templateUrl: './findings.html',
   styleUrl: './findings.scss',
 })
-export class Findings {
+export class FindingsPage {
   // Query params, bound by withComponentInputBinding.
   readonly status = input<string>();
   readonly severity = input<string>();
@@ -35,7 +33,7 @@ export class Findings {
   readonly page = input<string>();
 
   private readonly router = inject(Router);
-  protected readonly projects = inject(Projects);
+  protected readonly projects = inject(ProjectsService);
 
   protected readonly statuses = STATUSES;
   protected readonly severities = SEVERITIES;
@@ -48,32 +46,37 @@ export class Findings {
 
   protected readonly results = httpResource<Page<Finding>>(() => {
     const projectId = this.projects.current()?.id;
-    if (!projectId) return undefined;
-    const params: Record<string, string | number> = {
-      projectId,
+    return projectId
+      ? { url: '/api/findings', params: { projectId, ...this.requestParams() } }
+      : undefined;
+  });
+
+  private readonly requestParams = computed(() =>
+    definedParams<string | number>({
       sort: this.sort() ?? 'severity',
       page: this.pageNumber(),
       pageSize: PAGE_SIZE,
-    };
-    if (this.status()) params['status'] = this.status()!;
-    if (this.severity()) params['severity'] = this.severity()!;
-    if (this.overdue() === 'true') params['overdue'] = 'true';
-    if (this.q()) params['q'] = this.q()!;
-    return { url: '/api/findings', params };
-  });
+      status: this.status(),
+      severity: this.severity(),
+      overdue: this.overdue() === 'true' ? 'true' : null,
+      q: this.q(),
+    }),
+  );
 
   protected readonly pageCount = computed(() => {
-    const r = this.results.value();
-    return r ? Math.max(1, Math.ceil(r.total / r.pageSize)) : 1;
+    const results = this.results.value();
+    return results ? Math.max(1, Math.ceil(results.total / results.pageSize)) : 1;
   });
 
-  protected readonly hasFilters = computed(
-    () => !!(this.status() || this.severity() || this.overdue() || this.q()),
+  protected readonly hasFilters = computed(() =>
+    [this.status(), this.severity(), this.overdue(), this.q()].some(Boolean),
   );
 
   protected toggle(param: 'status' | 'severity', value: string): void {
     const current = param === 'status' ? this.selectedStatuses() : this.selectedSeverities();
-    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    const next = current.includes(value)
+      ? current.filter((selected) => selected !== value)
+      : [...current, value];
     this.setParams({ [param]: next.join(',') || null });
   }
 
@@ -92,8 +95,4 @@ export class Findings {
   protected clear(): void {
     void this.router.navigate([], { queryParams: {} });
   }
-}
-
-function splitList(value: string | undefined): string[] {
-  return value ? value.split(',').filter(Boolean) : [];
 }
