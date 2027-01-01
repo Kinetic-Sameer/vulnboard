@@ -43,6 +43,8 @@ How the code inside each app is laid out is in [code-style.md](code-style.md).
    transaction (see ADR 0002).
 5. The response gives created, updated and reopened counts; the board and the
    overview refetch.
+6. In the background, the findings are marked with what is known about their
+   exploitation (see below).
 
 ## Threat intelligence
 
@@ -57,8 +59,8 @@ How the code inside each app is laid out is in [code-style.md](code-style.md).
 The code is in `apps/api/src/intel`: one small client per source, a shared
 `SourceClient` for limits, retries and checks, and `IntelService`, which reads
 and fills the `intel_cache` table. Every answer carries `fetchedAt` and `stale`.
-OSV and GitHub have clients but no route: they are for matching findings to
-CVEs. See ADR 0004.
+OSV and GitHub have clients but no route. OSV matches npm advisories to CVEs; the
+GitHub client is not used yet. See ADR 0004.
 
 The page is `apps/web/src/app/features/intel`, loaded only when it is opened. It
 is the one page that uses NgRx SignalStore. The other pages load one thing each,
@@ -71,6 +73,18 @@ template. It lives as long as the page does, so nothing is shared across the app
 - Each panel loads, fails and retries by itself, so one source being down does
   not blank the page.
 - When the API answers from an old copy (`stale`), the panel says so.
+
+## Exploitability of findings
+
+`EnricherService` (`apps/api/src/services/enricher.service.ts`) decides when to
+run: when the API starts, after every import and every five minutes, in one
+instance at a time. `enrichment.ts` next to it does the work: find the findings
+that are due, look up missing CVEs in OSV, ask KEV and EPSS, save. An import never
+waits for it, and a source that is down only delays the marks. See ADR 0005.
+
+`GET /api/findings` takes `exploited=true` and `sort=exploitability`: exploited
+first, then the highest EPSS score, then severity. `GET /api/summary` counts the
+open exploited findings.
 
 ## Finding lifecycle
 
