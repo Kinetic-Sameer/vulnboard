@@ -1,0 +1,27 @@
+<h2>How to fix</h2>
+
+@if (finding().fixAvailable; as fix) {
+  <p>
+    The scanner suggests <span class="mono">{{ fix }}</span>.
+  </p>
+}
+
+@if (guide(); as known) {
+  <h3>{{ known.name }}</h3>
+  <p>{{ known.advice }}</p>
+  <p>
+    <a routerLink="/weaknesses" [fragment]="weaknessAnchor(known.cwe)">See the weakness guide</a>
+  </p>
+} @else if (finding().cwe; as cwe) {
+  <p>
+    We have no advice for {{ cwe }} yet.
+    <a [href]="cweUrl(cwe)" target="_blank" rel="noopener noreferrer"
+      >Read about it on MITRE's site</a
+    >.
+  </p>
+} @else {
+  <p>
+    The scanner did not say what kind of weakness this is. Start with the description, and look for
+    a newer version of the component.
+  </p>
+}

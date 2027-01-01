@@ -48,17 +48,21 @@ async function sendHtmlWithNonce(page: Response, res: express.Response): Promise
   res.status(page.status).send(html);
 }
 
-app.use(
-  express.static(browserDistFolder, {
-    maxAge: '1y',
-    index: false,
-    redirect: false,
-    setHeaders: (res, path) => {
-      // Hashed bundles can be cached for a year; the manifest must not be.
-      if (path.endsWith('remotes.json')) res.setHeader('Cache-Control', 'no-cache');
-    },
-  }),
-);
+const serveFile = express.static(browserDistFolder, {
+  maxAge: '1y',
+  index: false,
+  redirect: false,
+  setHeaders: (res, path) => {
+    // Hashed bundles can be cached for a year; the manifest must not be.
+    if (path.endsWith('remotes.json')) res.setHeader('Cache-Control', 'no-cache');
+  },
+});
+
+app.use((req, res, next) => {
+  // Prerendered pages are files too, but must go through Angular below to get their nonce and policy.
+  if (req.path.endsWith('.html')) return next();
+  serveFile(req, res, next);
+});
 
 app.use(async (req, res, next) => {
   try {

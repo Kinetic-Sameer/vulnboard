@@ -18,6 +18,7 @@ import { SourceLabelPipe } from '../../pipes/source-label.pipe';
 import { StatusLabelPipe } from '../../pipes/status-label.pipe';
 import { ExploitabilityBadges } from '../../components/exploitability-badges';
 import { SeverityBadge } from '../../components/severity-badge';
+import { FixGuide } from './fix-guide';
 
 @Component({
   selector: 'vb-finding-detail',
@@ -27,6 +28,7 @@ import { SeverityBadge } from '../../components/severity-badge';
     DatePipe,
     SeverityBadge,
     ExploitabilityBadges,
+    FixGuide,
     PercentPipe,
     StatusLabelPipe,
     SourceLabelPipe,
