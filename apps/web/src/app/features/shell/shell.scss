@@ -84,6 +84,10 @@ nav {
   gap: 6px;
 }
 
+.user a {
+  color: var(--text);
+}
+
 .role {
   padding: 1px 7px;
   border-radius: 999px;
@@ -107,7 +111,7 @@ nav {
     width: 100%;
     justify-content: space-between;
   }
-  .user {
+  .role {
     display: none;
   }
 }

@@ -1,0 +1,61 @@
+<div class="page narrow">
+  <div class="page-head">
+    <div>
+      <h1>Your account</h1>
+      @if (session.user(); as user) {
+        <p>{{ user.name }}, {{ user.email }}</p>
+      }
+    </div>
+  </div>
+
+  @if (options.error()) {
+    <p class="alert error" role="alert">This page could not be loaded. Refresh to try again.</p>
+  }
+
+  @if (canChangePassword() === false) {
+    <p class="alert">
+      Passwords cannot be changed in the public demo, because everyone shares them.
+    </p>
+  }
+
+  @if (canChangePassword()) {
+    <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2>Change your password</h2>
+
+      @if (error(); as message) {
+        <p class="alert error" role="alert">{{ message }}</p>
+      }
+      @if (saved()) {
+        <p class="alert" role="status">Your password has been changed.</p>
+      }
+
+      <!-- Tells password managers which account this is. -->
+      <input hidden type="text" autocomplete="username" [value]="session.user()?.email ?? ''" />
+      <label class="field">
+        <span>Current password</span>
+        <input type="password" formControlName="currentPassword" autocomplete="current-password" />
+      </label>
+      <label class="field">
+        <span>New password</span>
+        <input
+          type="password"
+          formControlName="newPassword"
+          autocomplete="new-password"
+          aria-describedby="password-rules"
+        />
+      </label>
+      <p id="password-rules" class="muted rules">
+        At least {{ minLength }} characters. Passwords known from data breaches are refused. To
+        check, we send the first 5 characters of a hash to Pwned Passwords, never the password
+        itself.
+      </p>
+      <label class="field">
+        <span>New password again</span>
+        <input type="password" formControlName="repeatedPassword" autocomplete="new-password" />
+      </label>
+      <button class="btn primary" type="submit" [disabled]="busy()">
+        {{ busy() ? 'Saving...' : 'Change password' }}
+      </button>
+    </form>
+  }
+</div>

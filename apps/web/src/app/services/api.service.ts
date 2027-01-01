@@ -30,6 +30,10 @@ export class ApiService {
     return this.http.post<void>('/api/auth/logout', {});
   }
 
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.post<void>('/api/auth/password', { currentPassword, newPassword });
+  }
+
   me(): Observable<User> {
     return this.http.get<User>('/api/auth/me');
   }

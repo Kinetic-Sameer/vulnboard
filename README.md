@@ -35,6 +35,8 @@ at runtime, the way it would be inside a larger portal.
 - **See what is being exploited**: findings in CISA's catalogue of exploited
   vulnerabilities carry a badge, and each CVE shows its chance of exploitation
   (EPSS). Filter or sort by it on the board and in the table.
+- **Fix guidance**: each finding says what to do about its kind of weakness, and the
+  same advice is on the public `/weaknesses` page.
 - **Threat intelligence** on its own page: the newest entries in CISA's Known
   Exploited Vulnerabilities catalogue, a CVE search, and exploited CVEs ranked by
   how likely they are to be exploited again.
@@ -69,7 +71,7 @@ flowchart LR
   edge -- "/remotes" --> remote[(React remote bundle)]
   edge -- "pages" --> web[Angular SSR]
   api --> db[(PostgreSQL)]
-  api --> intel[CISA KEV, NVD, EPSS,<br/>OSV, GitHub advisories]
+  api --> intel[CISA KEV, NVD, EPSS,<br/>OSV, GitHub advisories,<br/>Pwned Passwords]
 ```
 
 It is an npm workspaces monorepo:
@@ -93,6 +95,7 @@ behind the main choices in [docs/decisions](docs/decisions):
 4. [Threat intelligence goes through the API, with a cache](docs/decisions/0004-threat-intel-proxy-and-cache.md)
 5. [Findings are marked as exploited after the import, not during it](docs/decisions/0005-exploitability-enrichment.md)
 6. [A lockfile is checked against OSV during the import](docs/decisions/0006-lockfile-scan.md)
+7. [New passwords are checked against Pwned Passwords](docs/decisions/0007-breached-passwords.md)
 
 ## Security
 
@@ -109,6 +112,8 @@ attention than anything else:
 - **Passwords** are hashed with argon2id. A login with an unknown email still
   runs a hash, so response time does not reveal which accounts exist. Login is
   rate limited.
+- **Breached passwords** are refused when someone changes theirs. Only the first 5
+  characters of a SHA-1 hash are sent to Pwned Passwords.
 - **Input**: every body, query and route parameter goes through a zod schema.
   SQL is parameterised throughout, and the search box escapes `LIKE` wildcards.
   Report size and finding count are capped.
@@ -244,6 +249,8 @@ issue and one pull request a day.
 - **Day 4:** Findings show whether they are known to be exploited and how likely
   that is, with a filter, a sort order and a count on the overview.
 - **Day 5:** Import a `package-lock.json`, checked against OSV.
+- **Day 6, part 1:** Advice on how to fix each finding, a public weakness guide, and a
+  change-password page that refuses breached passwords.
 
 ## Licence
 

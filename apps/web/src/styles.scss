@@ -216,6 +216,9 @@ textarea {
   display: grid;
   gap: 20px;
 }
+.page.narrow {
+  max-width: 760px;
+}
 
 .page-head {
   display: flex;

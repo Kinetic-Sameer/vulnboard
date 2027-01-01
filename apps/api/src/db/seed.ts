@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { PwnedPasswords } from '../auth/pwned-passwords.js';
 import type { ReportSource } from '../importers/index.js';
+import { pino } from 'pino';
 import { createPool } from './pool.js';
 import { runMigrations } from './migrations.js';
 import { createProject } from '../services/projects.service.js';
@@ -16,7 +18,8 @@ import { importReport } from '../services/scans.service.js';
  * mistake.
  */
 const reset = process.argv.includes('--reset');
-if (reset && process.env.DEMO_MODE !== 'true') {
+const isPublicDemo = process.env.DEMO_MODE === 'true';
+if (reset && !isPublicDemo) {
   console.error('--reset only runs with DEMO_MODE=true.');
   process.exit(1);
 }
@@ -53,6 +56,8 @@ async function hasDemoData(): Promise<boolean> {
 }
 
 async function addDemoData(password: string): Promise<void> {
+  // Everyone knows the public demo's password, so only check it anywhere else.
+  if (!isPublicDemo) await new PwnedPasswords(pino(), { fetch }).refuseBreached(password);
   const admin = await createUser(db, { email: 'admin@vulnboard.local', name: 'Alex Admin', role: 'admin', password });
   await createUser(db, { email: 'triager@vulnboard.local', name: 'Tara Triager', role: 'triager', password });
   await createUser(db, { email: 'viewer@vulnboard.local', name: 'Vic Viewer', role: 'viewer', password });

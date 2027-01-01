@@ -14,3 +14,10 @@ export interface User {
   name: string;
   role: Role;
 }
+
+export const PASSWORD_MIN_LENGTH = 12;
+
+export interface AccountOptions {
+  /** False in the public demo, where everyone shares the same accounts. */
+  canChangePassword: boolean;
+}

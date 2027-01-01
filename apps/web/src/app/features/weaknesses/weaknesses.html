@@ -1,0 +1,22 @@
+<vb-public-header />
+
+<main>
+  <h1>Weakness guide</h1>
+  <p class="lead">
+    Scanners name the kind of mistake behind a finding with a CWE number. This is what to do about
+    the ones that come up most. If the flaw is in a package you use, update the package first. The
+    advice is for your own code.
+  </p>
+
+  <ul>
+    @for (guide of guides; track guide.cwe) {
+      <li class="card" [id]="weaknessAnchor(guide.cwe)">
+        <h2>{{ guide.name }}</h2>
+        <p>{{ guide.advice }}</p>
+        <a [href]="cweUrl(guide.cwe)" target="_blank" rel="noopener noreferrer">
+          {{ guide.cwe }} on MITRE's site
+        </a>
+      </li>
+    }
+  </ul>
+</main>

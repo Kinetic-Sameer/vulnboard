@@ -4,6 +4,7 @@
  * Entries and fields we do not read are cut to keep the files small. Nothing else is changed.
  * The tests never call the network, so run this only when a source changes its format.
  */
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseLockfile } from '../src/importers/lockfile.js';
 
@@ -96,4 +97,20 @@ await save('osv-lockfile', {
   // Keyed by package, so the tests can answer any question about them.
   results: Object.fromEntries(packages.map((p, index) => [`${p.name}@${p.version}`, batch['results'][index]])),
   advisories: found,
+});
+
+// Pwned Passwords: the first lines for a password everyone knows, its own line, and some padding.
+const hash = createHash('sha1').update('password1234').digest('hex').toUpperCase();
+const range = await fetch(`https://api.pwnedpasswords.com/range/${hash.slice(0, 5)}`, {
+  headers: { 'add-padding': 'true' },
+});
+const lines = (await range.text()).split('\r\n');
+const isPadding = (line: string) => line.endsWith(':0');
+await save('pwned-range', {
+  prefix: hash.slice(0, 5),
+  body: [
+    ...lines.filter((line) => !isPadding(line)).slice(0, 20),
+    lines.find((line) => line.startsWith(hash.slice(5)))!,
+    ...lines.filter(isPadding).slice(0, 3),
+  ].join('\r\n'),
 });

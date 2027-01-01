@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PublicHeader } from '../../components/public-header';
 
 @Component({
   selector: 'vb-landing',
-  imports: [RouterLink],
+  imports: [RouterLink, PublicHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing.html',
   styleUrl: './landing.scss',

@@ -75,7 +75,7 @@ sudo -u vulnboard nano /opt/vulnboard/.env
 | `APP_ORIGINS` | `https://vulnboard.example.com` (your real hostname) |
 | `NVD_API_KEY` | optional, raises NVD's limit from 5 to 50 requests in 30 seconds ([request one](https://nvd.nist.gov/developers/request-an-api-key)) |
 | `GITHUB_TOKEN` | optional, a token with no permissions, raises the limit for reading public advisories |
-| `DEMO_MODE` | `true` for the public demo (allows the nightly reset) |
+| `DEMO_MODE` | `true` for the public demo (allows the nightly reset, and stops visitors changing the shared passwords) |
 | `DEMO_PASSWORD` | the password you will show on the README for the demo accounts |
 
 `DATABASE_URL` in `.env` is only for running outside Docker; Compose builds its

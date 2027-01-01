@@ -13,3 +13,6 @@ They hold the answers for the findings in `samples/`.
 
 `osv-lockfile.json` was recorded on 1 January 2027. It holds OSV's answers for
 every public package in `samples/package-lock.sample.json`, keyed by package.
+
+`pwned-range.json` was recorded on 1 January 2027: part of the Pwned Passwords
+answer for "password1234", with a few of its padding lines.

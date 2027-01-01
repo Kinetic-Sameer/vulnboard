@@ -18,6 +18,9 @@ replay, so a static policy either blocks them or has to be loosened.
 - `app.routes.server.ts` renders `''` and `login` on the server, and
   `app/**` on the client. Unknown paths render a server-side 404 with a real
   404 status.
+- The weakness guide is prerendered, because it only changes with a new build. Its
+  file holds the nonce placeholder, and `server.ts` swaps it like on any other page.
+  Requests for `.html` files always go that way, and are never served as plain files.
 - `index.html` sets `ngCspNonce="__CSP_NONCE__"` on the root element.
   `server.ts` generates 16 random bytes per request, swaps the placeholder in
   the rendered HTML and sends the same value in the `Content-Security-Policy`
@@ -30,7 +33,7 @@ replay, so a static policy either blocks them or has to be loosened.
 - No `'unsafe-inline'` anywhere. Checked in the browser: every inline script
   carries the nonce, and the console is clean apart from the expected 401 from
   `/api/auth/me` before sign-in.
-- Pages cannot be cached as static HTML, because each response has its own
+- Pages cannot be cached by a browser or CDN, because each response has its own
   nonce. Fine at this size; a CDN would need edge-side nonce injection.
 - The API has its own, tighter policy (`default-src 'none'`) because it only
   returns JSON.
