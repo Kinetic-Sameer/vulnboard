@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { Writable } from 'node:stream';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { pino } from 'pino';
@@ -10,7 +9,9 @@ import { fakeOutside, fixture, recorded, type Answer } from './intel-fakes.js';
 
 const BREACHED = 'password1234';
 const NEW_PASSWORD = 'a long and unusual sentence';
-const sha1 = (text: string) => createHash('sha1').update(text).digest('hex').toUpperCase();
+// Their SHA-1 hashes, worked out beforehand so that the tests do not repeat the code they check.
+const BREACHED_HASH = 'E6B6AFBD6D76BB5D2041542D7D2E3FAC5BB05593';
+const NEW_HASH = '4F6B57B812F8138326040DD06978B1067EDB704A';
 
 describe('Pwned Passwords', () => {
   const setup = (answer: Answer = recorded) => {
@@ -34,7 +35,7 @@ describe('Pwned Passwords', () => {
   });
 
   it('does not take a padding line for a match', async () => {
-    const padded: Answer = () => new Response(`${sha1(NEW_PASSWORD).slice(5)}:0\r\n`);
+    const padded: Answer = () => new Response(`${NEW_HASH.slice(5)}:0\r\n`);
     await expect(setup(padded).passwords.refuseBreached(NEW_PASSWORD)).resolves.toBeUndefined();
   });
 
@@ -45,7 +46,7 @@ describe('Pwned Passwords', () => {
     const { url, init } = outside.calls[0]!;
     expect(url.href).toBe(`https://api.pwnedpasswords.com/range/${fixture('pwned-range').prefix}`);
     expect(init.body).toBeUndefined();
-    expect(JSON.stringify(init)).not.toContain(sha1(BREACHED).slice(5));
+    expect(JSON.stringify(init)).not.toContain(BREACHED_HASH.slice(5));
   });
 
   it.each<[string, Answer]>([
@@ -57,7 +58,7 @@ describe('Pwned Passwords', () => {
     await expect(passwords.refuseBreached(BREACHED)).resolves.toBeUndefined();
     const log = logged.join('');
     expect(log).toContain('without a breach check');
-    const secrets = [BREACHED, sha1(BREACHED), sha1(BREACHED).slice(0, 5), sha1(BREACHED).slice(5)];
+    const secrets = [BREACHED, BREACHED_HASH, BREACHED_HASH.slice(0, 5), BREACHED_HASH.slice(5)];
     for (const secret of secrets) expect(log.toUpperCase()).not.toContain(secret.toUpperCase());
   });
 });
