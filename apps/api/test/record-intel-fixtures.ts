@@ -5,6 +5,7 @@
  * The tests never call the network, so run this only when a source changes its format.
  */
 import { readFile, writeFile } from 'node:fs/promises';
+import { parseLockfile } from '../src/importers/lockfile.js';
 
 type Json = Record<string, any>;
 
@@ -77,3 +78,22 @@ const sampleCves = new Set([
   ...resolved.flatMap((v) => v.aliases as string[]).filter((alias) => alias.startsWith('CVE-')),
 ]);
 await save('epss-samples', await get(`https://api.first.org/data/v1/epss?cve=${[...sampleCves].join(',')}`));
+
+// What OSV says about every public package in the sample lockfile.
+const { public: packages } = parseLockfile(JSON.parse(await sample('package-lock.sample.json')));
+const queries = packages.map(({ name, version }) => ({ package: { name, ecosystem: 'npm' }, version }));
+const batch = await get('https://api.osv.dev/v1/querybatch', { queries });
+const ids = new Set(batch['results'].flatMap((result: Json) => (result['vulns'] ?? []).map((v: Json) => v['id'])));
+const found = [];
+for (const id of ids) {
+  const { summary, details, aliases, withdrawn, affected, database_specific } = await get(
+    `https://api.osv.dev/v1/vulns/${id}`,
+  );
+  const ranges = affected.map((entry: Json) => ({ package: entry['package'], ranges: entry['ranges'] }));
+  found.push({ id, summary, details, aliases, withdrawn, affected: ranges, database_specific });
+}
+await save('osv-lockfile', {
+  // Keyed by package, so the tests can answer any question about them.
+  results: Object.fromEntries(packages.map((p, index) => [`${p.name}@${p.version}`, batch['results'][index]])),
+  advisories: found,
+});
