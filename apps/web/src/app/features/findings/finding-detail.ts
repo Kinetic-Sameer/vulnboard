@@ -9,10 +9,14 @@ import {
   type FindingStatus,
   type User,
 } from '@vulnboard/contracts';
-import { Api, errorMessage, type FindingChange } from '../../core/api';
-import { Session } from '../../core/session';
-import { RelativeTimePipe, SourceLabelPipe, StatusLabelPipe } from '../../shared/labels';
-import { SeverityBadge } from '../../shared/severity-badge';
+import { ApiService, type FindingChange } from '../../services/api.service';
+import { errorMessage, isConflict } from '../../utils/error-message';
+import { cweUrl } from '../../utils/reference-links';
+import { SessionService } from '../../services/session.service';
+import { RelativeTimePipe } from '../../pipes/relative-time.pipe';
+import { SourceLabelPipe } from '../../pipes/source-label.pipe';
+import { StatusLabelPipe } from '../../pipes/status-label.pipe';
+import { SeverityBadge } from '../../components/severity-badge';
 
 @Component({
   selector: 'vb-finding-detail',
@@ -33,8 +37,8 @@ export class FindingDetailPage {
   /** Route param, bound by withComponentInputBinding. */
   readonly id = input.required<string>();
 
-  private readonly api = inject(Api);
-  protected readonly session = inject(Session);
+  private readonly api = inject(ApiService);
+  protected readonly session = inject(SessionService);
 
   protected readonly finding = httpResource<FindingDetail>(() => `/api/findings/${this.id()}`);
   protected readonly users = httpResource<User[]>(
@@ -50,33 +54,36 @@ export class FindingDetailPage {
   protected readonly error = signal<string | null>(null);
 
   protected readonly allowedMoves = computed(() => {
-    const f = this.finding.value();
-    return f ? TRANSITIONS[f.status] : [];
+    const finding = this.finding.value();
+    return finding ? TRANSITIONS[finding.status] : [];
   });
 
   protected readonly noteRequired = computed(() => this.nextStatus() === 'accepted_risk');
 
+  protected readonly hasNote = computed(() => this.note().trim() !== '');
+  protected readonly hasTriageInput = computed(() => this.nextStatus() !== '' || this.hasNote());
+
   protected readonly cweUrl = computed(() => {
     const cwe = this.finding.value()?.cwe;
-    return cwe ? `https://cwe.mitre.org/data/definitions/${cwe.replace('CWE-', '')}.html` : null;
+    return cwe ? cweUrl(cwe) : null;
   });
 
   protected saveStatus(): void {
-    const f = this.finding.value();
-    const status = this.nextStatus();
-    if (!f) return;
-    if (!status && !this.note().trim()) return;
-    if (this.noteRequired() && !this.note().trim()) {
+    if (!this.finding.value() || !this.hasTriageInput()) return;
+    if (this.noteRequired() && !this.hasNote()) {
       this.error.set('Say why the risk is acceptable. The note is kept in the history.');
       return;
     }
-    this.save(
-      { ...(status ? { status, expectedStatus: f.status } : {}), note: this.note() || undefined },
-      () => {
-        this.nextStatus.set('');
-        this.note.set('');
-      },
-    );
+    this.save({ ...this.statusChange(), note: this.note() || undefined }, () => {
+      this.nextStatus.set('');
+      this.note.set('');
+    });
+  }
+
+  /** The status the user saw goes along, so the API can refuse if someone else moved it first. */
+  private statusChange(): FindingChange {
+    const status = this.nextStatus();
+    return status ? { status, expectedStatus: this.finding.value()?.status } : {};
   }
 
   protected assign(event: Event): void {
@@ -93,10 +100,10 @@ export class FindingDetailPage {
         this.saving.set(false);
         done?.();
       },
-      error: (err: unknown) => {
-        this.error.set(errorMessage(err, 'That change could not be saved.'));
+      error: (failure: unknown) => {
+        this.error.set(errorMessage(failure, 'That change could not be saved.'));
         this.saving.set(false);
-        if ((err as { status?: number }).status === 409) this.finding.reload();
+        if (isConflict(failure)) this.finding.reload();
       },
     });
   }

@@ -11,7 +11,7 @@
     <p class="alert error" role="alert">The summary could not be loaded. Refresh to try again.</p>
   }
 
-  @if (summary.value(); as s) {
+  @if (summary.value(); as risk) {
     <section class="tiles" aria-label="Key numbers">
       <a class="tile card" routerLink="../findings">
         <span class="label">Open findings</span>
@@ -27,15 +27,15 @@
       </a>
       <a class="tile card" routerLink="../findings" [queryParams]="{ overdue: 'true' }">
         <span class="label">Past their SLA</span>
-        <span class="value" [class.bad]="s.overdue > 0">{{ s.overdue }}</span>
+        <span class="value" [class.bad]="risk.overdue > 0">{{ risk.overdue }}</span>
       </a>
       <div class="tile card">
         <span class="label">Due in the next 7 days</span>
-        <span class="value">{{ s.dueThisWeek }}</span>
+        <span class="value">{{ risk.dueThisWeek }}</span>
       </div>
       <div class="tile card">
         <span class="label">Median days to fix (90 days)</span>
-        <span class="value">{{ s.medianDaysToFix ?? '-' }}</span>
+        <span class="value">{{ risk.medianDaysToFix ?? '-' }}</span>
       </div>
     </section>
   }
@@ -55,11 +55,11 @@
           <p class="muted">Nothing is past its SLA.</p>
         } @else {
           <ul class="overdue">
-            @for (f of page.items; track f.id) {
+            @for (finding of page.items; track finding.id) {
               <li>
-                <vb-severity [severity]="f.severity" />
-                <a [routerLink]="['../findings', f.id]">{{ f.title }}</a>
-                <span class="due">due {{ f.dueAt | relative }}</span>
+                <vb-severity [severity]="finding.severity" />
+                <a [routerLink]="['../findings', finding.id]">{{ finding.title }}</a>
+                <span class="due">due {{ finding.dueAt | relative }}</span>
               </li>
             }
           </ul>

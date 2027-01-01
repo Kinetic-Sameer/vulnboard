@@ -20,8 +20,8 @@
     </label>
   </div>
 
-  @if (message(); as m) {
-    <p class="alert" [class.error]="m.kind === 'error'" role="status">{{ m.text }}</p>
+  @if (message(); as notice) {
+    <p class="alert" [class.error]="notice.kind === 'error'" role="status">{{ notice.text }}</p>
   }
   @if (source.error()) {
     <p class="alert error" role="alert">The board could not be loaded. Refresh to try again.</p>

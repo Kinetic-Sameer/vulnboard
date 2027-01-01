@@ -24,6 +24,6 @@ export class EpssClient {
   async scores(cves: string[]): Promise<Map<string, EpssScore>> {
     if (cves.length > EPSS_BATCH_SIZE) throw new RangeError(`At most ${EPSS_BATCH_SIZE} CVEs per request`);
     const { data } = await this.client.request('/epss', response, { query: { cve: cves.join(',') } });
-    return new Map(data.map((d) => [d.cve, { score: d.epss, percentile: d.percentile, date: d.date }]));
+    return new Map(data.map(({ cve, epss, percentile, date }) => [cve, { score: epss, percentile, date }]));
   }
 }

@@ -29,6 +29,8 @@ flowchart LR
 | `db/migrations` | Plain SQL, applied in order under a Postgres advisory lock. |
 | `samples` | Real-shaped reports from npm audit, OWASP ZAP and Trivy. |
 
+How the code inside each app is laid out is in [code-style.md](code-style.md).
+
 ## Request flow: importing a scan
 
 1. The user drops a report on the Import page. The web app guesses the tool

@@ -27,15 +27,15 @@
       <label class="project">
         <span class="sr-only">Project</span>
         <select (change)="selectProject($event)">
-          @for (p of projects.list.value(); track p.id) {
-            <option [value]="p.id" [selected]="p.id === projects.current()?.id">
-              {{ p.name }}
+          @for (project of projects.list.value(); track project.id) {
+            <option [value]="project.id" [selected]="project.id === projects.current()?.id">
+              {{ project.name }}
             </option>
           }
         </select>
       </label>
-    } @else if (projects.current(); as p) {
-      <span class="project-name">{{ p.name }}</span>
+    } @else if (projects.current(); as project) {
+      <span class="project-name">{{ project.name }}</span>
     }
 
     @if (session.user(); as user) {

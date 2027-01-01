@@ -18,7 +18,7 @@ export class IntelCache {
       'SELECT key, payload, fetched_at FROM intel_cache WHERE source = $1 AND key = ANY($2::text[])',
       [source, keys],
     );
-    return new Map(rows.map((r) => [r.key, { value: r.payload.value, fetchedAt: r.fetched_at }]));
+    return new Map(rows.map((row) => [row.key, { value: row.payload.value, fetchedAt: row.fetched_at }]));
   }
 
   async put(source: string, values: Map<string, unknown>): Promise<void> {

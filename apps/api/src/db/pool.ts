@@ -2,8 +2,8 @@ import pg from 'pg';
 
 // Return NUMERIC as a JS number (CVSS scores fit comfortably) and keep
 // timestamps as ISO strings so the API never leaks local time zones.
-pg.types.setTypeParser(pg.types.builtins.NUMERIC, (v) => Number(v));
-pg.types.setTypeParser(pg.types.builtins.TIMESTAMPTZ, (v) => new Date(v).toISOString());
+pg.types.setTypeParser(pg.types.builtins.NUMERIC, (text) => Number(text));
+pg.types.setTypeParser(pg.types.builtins.TIMESTAMPTZ, (text) => new Date(text).toISOString());
 
 export type Db = pg.Pool;
 export type DbClient = pg.PoolClient;

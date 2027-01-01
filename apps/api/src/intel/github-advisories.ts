@@ -12,7 +12,7 @@ const advisory = z.object({
   cwes: z
     .array(z.object({ cwe_id: z.string(), name: z.string() }))
     .nullish()
-    .transform((v) => v ?? []),
+    .transform((cwes) => cwes ?? []),
 });
 export type GithubAdvisory = z.infer<typeof advisory>;
 

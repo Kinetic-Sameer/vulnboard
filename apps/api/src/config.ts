@@ -6,7 +6,7 @@ const optionalKey = z
   .trim()
   .regex(/^[\x21-\x7e]*$/)
   .optional()
-  .transform((v) => v || undefined);
+  .transform((key) => key || undefined);
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -28,13 +28,13 @@ export type Config = z.infer<typeof schema> & { appOrigins: string[] };
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = schema.safeParse(env);
   if (!parsed.success) {
-    const problems = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    const problems = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ');
     throw new Error(`Invalid configuration: ${problems}`);
   }
   return {
     ...parsed.data,
     appOrigins: parsed.data.APP_ORIGINS.split(',')
-      .map((o) => o.trim())
+      .map((origin) => origin.trim())
       .filter(Boolean),
   };
 }

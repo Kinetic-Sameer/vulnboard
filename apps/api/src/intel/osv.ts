@@ -85,7 +85,7 @@ export class OsvClient {
       if (results.length !== pending.length) throw new SourceError('OSV', 'answer does not match the question');
       pending = pending.flatMap((query, i) => {
         const result = results[i]!;
-        found[query.index]!.push(...result.vulns.map((v) => v.id));
+        found[query.index]!.push(...result.vulns.map((vuln) => vuln.id));
         return result.next_page_token ? [{ ...query, page: result.next_page_token }] : [];
       });
     }

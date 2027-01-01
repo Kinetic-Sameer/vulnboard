@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CveScore, CveSummary, Severity } from '@vulnboard/contracts';
-import { truncate } from '../importers/types.js';
+import { truncate } from '../utils/text.js';
 import { SourceClient, type ClientDeps } from './source-client.js';
 
 // NIST's National Vulnerability Database, CVE API 2.0.
@@ -10,6 +10,7 @@ const metric = z.object({
   // Version 2 scores keep the severity here.
   baseSeverity: z.string().optional(),
 });
+type Metric = z.infer<typeof metric>;
 const metrics = z.array(metric).default([]);
 
 const response = z.object({
@@ -51,21 +52,25 @@ const SEVERITY: Record<string, Severity> = {
 };
 
 /** The newest CVSS version wins, and NVD's own ("Primary") score wins within a version. */
-export function bestScore(all: NvdCve['metrics']): CveScore | null {
+export function bestScore(allMetrics: NvdCve['metrics']): CveScore | null {
   for (const [key, version] of VERSIONS) {
-    const found = all[key].find((m) => m.type === 'Primary') ?? all[key][0];
-    if (!found) continue;
-    const severity = SEVERITY[(found.cvssData.baseSeverity ?? found.baseSeverity ?? '').toUpperCase()];
-    return { version, score: found.cvssData.baseScore, severity: severity ?? 'info' };
+    const metric = allMetrics[key].find(({ type }) => type === 'Primary') ?? allMetrics[key][0];
+    if (metric) return { version, score: metric.cvssData.baseScore, severity: severityOf(metric) };
   }
   return null;
 }
 
+function severityOf(metric: Metric): Severity {
+  const name = metric.cvssData.baseSeverity ?? metric.baseSeverity ?? '';
+  return SEVERITY[name.toUpperCase()] ?? 'info';
+}
+
 function toSummary(cve: NvdCve): Omit<CveSummary, 'kev'> {
-  const cwes = cve.weaknesses.flatMap((w) => w.description.map((d) => d.value)).filter((v) => /^CWE-\d+$/.test(v));
+  const weaknesses = cve.weaknesses.flatMap(({ description }) => description.map(({ value }) => value));
+  const cwes = weaknesses.filter((id) => /^CWE-\d+$/.test(id));
   return {
     id: cve.id,
-    description: truncate(cve.descriptions.find((d) => d.lang === 'en')?.value ?? '', 1_000),
+    description: truncate(cve.descriptions.find(({ lang }) => lang === 'en')?.value ?? '', 1_000),
     // NVD times are UTC but do not say so.
     published: `${cve.published}Z`,
     score: bestScore(cve.metrics),
@@ -113,7 +118,7 @@ export class NvdClient {
 
   private async page(query: Record<string, string>): Promise<NvdSearch> {
     const data = await this.client.request('', response, { query });
-    const items = data.vulnerabilities.map((v) => toSummary(v.cve));
+    const items = data.vulnerabilities.map(({ cve }) => toSummary(cve));
     items.sort((a, b) => b.published.localeCompare(a.published));
     return { total: data.totalResults, items };
   }

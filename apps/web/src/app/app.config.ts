@@ -3,7 +3,7 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { provideClientHydration } from '@angular/platform-browser';
 import { routes } from './app.routes';
-import { sessionExpiry } from './core/auth';
+import { sessionExpiryInterceptor } from './interceptors/session-expiry.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([sessionExpiry])),
+    provideHttpClient(withFetch(), withInterceptors([sessionExpiryInterceptor])),
     // No event replay: it needs an inline script, and the CSP allows none.
     provideClientHydration(),
   ],

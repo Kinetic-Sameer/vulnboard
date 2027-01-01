@@ -16,17 +16,24 @@ import {
   type FindingStatus,
   type Page,
 } from '@vulnboard/contracts';
-import { Api, errorMessage } from '../../core/api';
-import { Projects } from '../../core/projects';
-import { Session } from '../../core/session';
-import { RelativeTimePipe, StatusLabelPipe } from '../../shared/labels';
-import { SeverityBadge } from '../../shared/severity-badge';
+import { ApiService } from '../../services/api.service';
+import { errorMessage, isConflict } from '../../utils/error-message';
+import { ProjectsService } from '../../services/projects.service';
+import { SessionService } from '../../services/session.service';
+import { RelativeTimePipe } from '../../pipes/relative-time.pipe';
+import { StatusLabelPipe } from '../../pipes/status-label.pipe';
+import { SeverityBadge } from '../../components/severity-badge';
 
 export const BOARD_COLUMNS: readonly FindingStatus[] = ['new', 'triaged', 'in_progress', 'fixed'];
 
 /** Statuses a card can move to from the board itself. Accepting a risk needs a note, so it lives on the detail page. */
 export function boardMoves(from: FindingStatus): FindingStatus[] {
   return TRANSITIONS[from].filter((to) => BOARD_COLUMNS.includes(to));
+}
+
+function matchesSearch(card: Finding, searchText: string): boolean {
+  const searchable = [card.title, card.component, card.cve].filter(Boolean).join(' ');
+  return searchable.toLowerCase().includes(searchText);
 }
 
 @Component({
@@ -44,10 +51,10 @@ export function boardMoves(from: FindingStatus): FindingStatus[] {
   templateUrl: './board.html',
   styleUrl: './board.scss',
 })
-export class Board {
-  private readonly api = inject(Api);
-  protected readonly session = inject(Session);
-  protected readonly projects = inject(Projects);
+export class BoardPage {
+  private readonly api = inject(ApiService);
+  protected readonly session = inject(SessionService);
+  protected readonly projects = inject(ProjectsService);
   protected readonly columns = BOARD_COLUMNS;
   protected readonly boardMoves = boardMoves;
 
@@ -67,15 +74,12 @@ export class Board {
   protected readonly message = signal<{ kind: 'error' | 'info'; text: string } | null>(null);
 
   protected readonly byColumn = computed(() => {
-    const q = this.search().trim().toLowerCase();
-    const groups = Object.fromEntries(this.columns.map((c) => [c, [] as Finding[]])) as Record<
-      FindingStatus,
-      Finding[]
-    >;
+    const searchText = this.search().trim().toLowerCase();
+    const groups = Object.fromEntries(
+      this.columns.map((column) => [column, [] as Finding[]]),
+    ) as Record<FindingStatus, Finding[]>;
     for (const card of this.cards()) {
-      if (q && !`${card.title} ${card.component ?? ''} ${card.cve ?? ''}`.toLowerCase().includes(q))
-        continue;
-      groups[card.status]?.push(card);
+      if (matchesSearch(card, searchText)) groups[card.status]?.push(card);
     }
     return groups;
   });
@@ -105,19 +109,21 @@ export class Board {
     this.message.set(null);
     this.api.updateFinding(card.id, { status: to, expectedStatus: from }).subscribe({
       next: (saved) => this.patchCard(card.id, saved),
-      error: (err: unknown) => {
+      error: (failure: unknown) => {
         this.patchCard(card.id, { status: from });
         this.message.set({
           kind: 'error',
-          text: errorMessage(err, 'That move could not be saved.'),
+          text: errorMessage(failure, 'That move could not be saved.'),
         });
         // Someone else changed it: reload so the board shows the truth.
-        if ((err as { status?: number }).status === 409) this.source.reload();
+        if (isConflict(failure)) this.source.reload();
       },
     });
   }
 
   private patchCard(id: string, change: Partial<Finding>): void {
-    this.cards.update((cards) => cards.map((c) => (c.id === id ? { ...c, ...change } : c)));
+    this.cards.update((cards) =>
+      cards.map((card) => (card.id === id ? { ...card, ...change } : card)),
+    );
   }
 }

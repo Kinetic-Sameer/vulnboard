@@ -1,5 +1,11 @@
 import { useId } from 'react';
-import { OPEN_STATUSES, SEVERITIES, type RiskSummaryProps, type Severity } from '@vulnboard/contracts';
+import {
+  OPEN_STATUSES,
+  SEVERITIES,
+  type RiskSummary,
+  type RiskSummaryProps,
+  type Severity,
+} from '@vulnboard/contracts';
 
 const SEVERITY_LABEL: Record<Severity, string> = {
   critical: 'Critical',
@@ -17,54 +23,10 @@ const STATUS_GROUPS = [
 ] as const;
 
 export function RiskSummaryPanel({ summary, findingsHref, theme }: RiskSummaryProps) {
-  const titleId = useId();
-  const counts = SEVERITIES.map((s) => ({ severity: s, n: summary.bySeverity[s] }));
-  const max = Math.max(1, ...counts.map((c) => c.n));
-  const totalOpen = counts.reduce((sum, c) => sum + c.n, 0);
-
-  const groups = STATUS_GROUPS.map((g) => ({
-    ...g,
-    n: g.statuses.reduce((sum, s) => sum + summary.byStatus[s], 0),
-  }));
-  const totalAll = Math.max(
-    1,
-    groups.reduce((sum, g) => sum + g.n, 0),
-  );
-
   return (
     <div className="rs" data-theme={theme}>
-      <h3 id={titleId} className="rs-title">
-        Open findings by severity <span className="rs-total">{totalOpen}</span>
-      </h3>
-
-      <ul className="rs-bars" aria-labelledby={titleId}>
-        {counts.map(({ severity, n }) => (
-          <li key={severity} className="rs-bar-row">
-            <span className="rs-label">{SEVERITY_LABEL[severity]}</span>
-            <span className="rs-track" aria-hidden="true">
-              <span className={`rs-fill rs-${severity}`} style={{ width: `${(n / max) * 100}%` }} />
-            </span>
-            <span className="rs-n">{n}</span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="rs-split" role="img" aria-label={groups.map((g) => `${g.label}: ${g.n}`).join(', ')}>
-        {groups
-          .filter((g) => g.n > 0)
-          .map((g) => (
-            <span key={g.key} className={`rs-seg rs-seg-${g.key}`} style={{ flexGrow: g.n / totalAll }} />
-          ))}
-      </div>
-      <ul className="rs-legend">
-        {groups.map((g) => (
-          <li key={g.key}>
-            <span className={`rs-dot rs-seg-${g.key}`} aria-hidden="true" />
-            {g.label} <b>{g.n}</b>
-          </li>
-        ))}
-      </ul>
-
+      <SeverityBars bySeverity={summary.bySeverity} />
+      <StatusSplit byStatus={summary.byStatus} />
       {findingsHref && (
         <a className="rs-link" href={findingsHref}>
           View all findings
@@ -73,3 +35,63 @@ export function RiskSummaryPanel({ summary, findingsHref, theme }: RiskSummaryPr
     </div>
   );
 }
+
+function SeverityBars({ bySeverity }: Pick<RiskSummary, 'bySeverity'>) {
+  const titleId = useId();
+  const counts = SEVERITIES.map((severity) => bySeverity[severity]);
+  const longestBar = Math.max(1, ...counts);
+
+  return (
+    <>
+      <h3 id={titleId} className="rs-title">
+        Open findings by severity <span className="rs-total">{sum(counts)}</span>
+      </h3>
+      <ul className="rs-bars" aria-labelledby={titleId}>
+        {SEVERITIES.map((severity) => (
+          <li key={severity} className="rs-bar-row">
+            <span className="rs-label">{SEVERITY_LABEL[severity]}</span>
+            <span className="rs-track" aria-hidden="true">
+              <span
+                className={`rs-fill rs-${severity}`}
+                style={{ width: `${(bySeverity[severity] / longestBar) * 100}%` }}
+              />
+            </span>
+            <span className="rs-n">{bySeverity[severity]}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function StatusSplit({ byStatus }: Pick<RiskSummary, 'byStatus'>) {
+  const groups = STATUS_GROUPS.map(({ key, label, statuses }) => ({
+    key,
+    label,
+    count: sum(statuses.map((status) => byStatus[status])),
+  }));
+  const total = Math.max(1, sum(groups.map((group) => group.count)));
+  const description = groups.map(({ label, count }) => `${label}: ${count}`).join(', ');
+
+  return (
+    <>
+      <div className="rs-split" role="img" aria-label={description}>
+        {groups
+          .filter(({ count }) => count > 0)
+          .map(({ key, count }) => (
+            <span key={key} className={`rs-seg rs-seg-${key}`} style={{ flexGrow: count / total }} />
+          ))}
+      </div>
+      <ul className="rs-legend">
+        {groups.map(({ key, label, count }) => (
+          <li key={key}>
+            <span className={`rs-dot rs-seg-${key}`} aria-hidden="true" />
+            {label} <b>{count}</b>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+const sum = (numbers: number[]) => numbers.reduce((total, number) => total + number, 0);

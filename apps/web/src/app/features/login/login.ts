@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { errorMessage } from '../../core/api';
-import { Session } from '../../core/session';
+import { errorMessage } from '../../utils/error-message';
+import { SessionService } from '../../services/session.service';
 
 @Component({
   selector: 'vb-login',
@@ -11,11 +11,11 @@ import { Session } from '../../core/session';
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
-export class Login {
+export class LoginPage {
   /** Bound from ?returnUrl= by withComponentInputBinding. */
   readonly returnUrl = input<string>();
 
-  private readonly session = inject(Session);
+  private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -36,8 +36,10 @@ export class Login {
       const { email, password } = this.form.getRawValue();
       await this.session.login(email, password);
       await this.router.navigateByUrl(this.safeReturnUrl());
-    } catch (err) {
-      this.error.set(errorMessage(err, 'Could not sign in. Check your connection and try again.'));
+    } catch (failure) {
+      this.error.set(
+        errorMessage(failure, 'Could not sign in. Check your connection and try again.'),
+      );
     } finally {
       this.busy.set(false);
     }
@@ -46,6 +48,6 @@ export class Login {
   /** Only follow in-app paths, so ?returnUrl= cannot send people to another site. */
   private safeReturnUrl(): string {
     const url = this.returnUrl();
-    return url && url.startsWith('/app') && !url.startsWith('//') ? url : '/app';
+    return url?.startsWith('/app') ? url : '/app';
   }
 }

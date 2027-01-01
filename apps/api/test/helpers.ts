@@ -7,7 +7,8 @@ import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createPool, type Db } from '../src/db/pool.js';
 import { runMigrations } from '../src/db/migrations.js';
-import { createProject, createUser } from '../src/services/users.js';
+import { createProject } from '../src/services/projects.service.js';
+import { createUser } from '../src/services/users.service.js';
 import type { ClientDeps } from '../src/intel/source-client.js';
 
 export const ORIGIN = 'http://localhost:4200';

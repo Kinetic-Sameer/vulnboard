@@ -16,7 +16,7 @@ function attachStyles(element: HTMLElement): () => void {
     sheet.replaceSync(styles);
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
     return () => {
-      root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== sheet);
+      root.adoptedStyleSheets = root.adoptedStyleSheets.filter((attached) => attached !== sheet);
     };
   }
   const style = document.createElement('style');
