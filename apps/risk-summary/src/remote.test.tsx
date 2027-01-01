@@ -12,6 +12,7 @@ const summary = (critical: number): RiskSummary => ({
   byStatus: { new: 4, triaged: 2, in_progress: 1, fixed: 5, accepted_risk: 1, false_positive: 0 },
   overdue: 1,
   dueThisWeek: 2,
+  exploited: 1,
   medianDaysToFix: 9.5,
   generatedAt: '2026-12-01T00:00:00.000Z',
 });

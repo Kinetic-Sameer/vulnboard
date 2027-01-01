@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { pino } from 'pino';
 import request from 'supertest';
 import type { Role } from '@vulnboard/contracts';
-import { createApp } from '../src/app.js';
+import { createApp, createServices } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createPool, type Db } from '../src/db/pool.js';
 import { runMigrations } from '../src/db/migrations.js';
@@ -23,6 +23,8 @@ const offline: ClientDeps = {
   fetch: async (url) => {
     throw new Error(`Unexpected network call to ${String(url)}`);
   },
+  // Retries in the background should not hold up the end of a test.
+  sleep: async () => {},
 };
 
 /** Fresh schema, three users, one project and a Supertest agent factory. */
@@ -48,7 +50,9 @@ export async function setupTestApp(outside: ClientDeps = offline) {
     viewer: await createUser(db, { email: 'viewer@test.local', name: 'Viewer', role: 'viewer', password: PASSWORD }),
   };
   const project = await createProject(db, { name: 'Test project', repoUrl: null });
-  const app = createApp(config, db, pino({ level: 'silent' }), outside);
+  const logger = pino({ level: 'silent' });
+  const services = createServices(config, db, logger, outside);
+  const app = createApp(config, db, logger, services);
 
   // One signed-in agent per role. Logging in for every test would trip the
   // login rate limiter, which is the limiter doing its job.
@@ -68,5 +72,5 @@ export async function setupTestApp(outside: ClientDeps = offline) {
     return agent;
   }
 
-  return { app, db, users, project, as };
+  return { app, enricher: services.enricher, db, users, project, as };
 }

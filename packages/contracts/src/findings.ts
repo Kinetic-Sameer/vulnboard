@@ -27,6 +27,20 @@ export function canTransition(from: FindingStatus, to: FindingStatus): boolean {
   return TRANSITIONS[from].includes(to);
 }
 
+/** Whether attackers use a vulnerability, or are likely to. */
+export interface Exploitability {
+  /** In CISA's Known Exploited Vulnerabilities catalogue. */
+  exploited: boolean;
+  /** Known to be used in ransomware campaigns. */
+  ransomware: boolean;
+  /** EPSS: the chance of being exploited in the next 30 days, 0 to 1. Null when there is no score. */
+  epssScore: number | null;
+  /** Share of all CVEs that score the same or lower, 0 to 1. */
+  epssPercentile: number | null;
+  /** Null until every source has answered. Always null for findings with no CVE or advisory to look up. */
+  checkedAt: string | null;
+}
+
 export interface Finding {
   id: string;
   projectId: string;
@@ -48,6 +62,7 @@ export interface Finding {
   dueAt: string | null;
   resolvedAt: string | null;
   overdue: boolean;
+  exploitability: Exploitability;
 }
 
 export interface FindingEvent {
