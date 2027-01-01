@@ -21,4 +21,5 @@ export const SOURCE_LABELS: Record<ScanSource, string> = {
   'npm-audit': 'npm audit',
   zap: 'OWASP ZAP',
   trivy: 'Trivy',
+  osv: 'OSV',
 };

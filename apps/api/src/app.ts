@@ -34,7 +34,7 @@ export function createServices(config: Config, db: Db, logger: Logger, outside: 
   return { intel, enricher: new EnricherService(db, intel, logger) };
 }
 
-export function createApp(config: Config, db: Db, logger: Logger, { intel, enricher }: Services) {
+export function createApp(config: Config, db: Db, logger: Logger, services: Services) {
   const app = express();
   const tokens = new TokenService(config.JWT_SECRET, config.SESSION_HOURS);
 
@@ -62,8 +62,8 @@ export function createApp(config: Config, db: Db, logger: Logger, { intel, enric
 
   app.use('/api', checkOrigin(config.appOrigins));
   app.use('/api/auth', authRoutes(db, tokens, config.NODE_ENV === 'production'));
-  app.use('/api/intel', intelRoutes(intel));
-  app.use('/api/projects', projectRoutes(db, enricher));
+  app.use('/api/intel', intelRoutes(services.intel));
+  app.use('/api/projects', projectRoutes(db, services));
   app.use('/api/findings', findingRoutes(db));
   app.use('/api/summary', summaryRoutes(db));
   app.use('/api/users', userRoutes(db));

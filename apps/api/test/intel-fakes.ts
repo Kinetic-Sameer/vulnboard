@@ -38,7 +38,7 @@ export function fakeOutside(answer: Answer) {
 }
 
 /** Answers from the recorded fixtures. */
-export const recorded: Answer = (url) => {
+export const recorded: Answer = (url, init) => {
   switch (url.host) {
     case 'raw.githubusercontent.com':
       return json(fixture('kev'));
@@ -49,12 +49,8 @@ export const recorded: Answer = (url) => {
       const data = [...new Map(all.map((score) => [score.cve, score])).values()];
       return json({ data: data.filter((score) => wanted.has(score.cve)) });
     }
-    case 'api.osv.dev': {
-      const id = url.pathname.split('/').at(-1);
-      const advisory = fixture('osv-samples').find((sample: { id: string }) => sample.id === id);
-      if (!advisory) throw new Error(`No fixture for ${url}`);
-      return json(advisory);
-    }
+    case 'api.osv.dev':
+      return url.pathname.endsWith('/querybatch') ? osvBatch(init) : osvAdvisory(url);
     case 'services.nvd.nist.gov':
       if (url.searchParams.has('cveId')) return json(fixture('nvd-cve'));
       if (url.searchParams.get('keywordSearch') === 'path-to-regexp') return json(fixture('nvd-search-small'));
@@ -63,3 +59,17 @@ export const recorded: Answer = (url) => {
       throw new Error(`No fixture for ${url}`);
   }
 };
+
+function osvBatch(init: RequestInit): Response {
+  const { queries } = JSON.parse(String(init.body)) as { queries: { package: { name: string }; version: string }[] };
+  const answers = fixture('osv-lockfile').results;
+  return json({ results: queries.map((query) => answers[`${query.package.name}@${query.version}`]) });
+}
+
+function osvAdvisory(url: URL): Response {
+  const id = url.pathname.split('/').at(-1);
+  const advisories = [...fixture('osv-lockfile').advisories, ...fixture('osv-samples')];
+  const advisory = advisories.find((candidate) => candidate.id === id);
+  if (!advisory) throw new Error(`No fixture for ${url}`);
+  return json(advisory);
+}

@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { detectSource, SCAN_SOURCES, type ScanSource } from '@vulnboard/contracts';
+import { detectSource, SCAN_SOURCES, type ImportResult, type ScanSource } from '@vulnboard/contracts';
+import type { Services } from '../app.js';
 import type { Db } from '../db/pool.js';
 import { ReportFormatError } from '../importers/index.js';
+import type { IntelService } from '../intel/intel.service.js';
 import { requireRole } from '../middleware/session.js';
 import { createProject, listProjects } from '../services/projects.service.js';
-import type { EnricherService } from '../services/enricher.service.js';
-import { importScan, type ImportRequest } from '../services/scans.service.js';
+import { importLockfile } from '../services/dependency-scan.service.js';
+import { importReport, type ImportRequest } from '../services/scans.service.js';
 import { HttpError } from '../utils/errors.js';
 import { parse, uuid } from '../utils/validate.js';
 
@@ -23,7 +25,7 @@ const importBody = z.object({
 
 const UNIQUE_VIOLATION = '23505';
 
-export function projectRoutes(db: Db, enricher: EnricherService) {
+export function projectRoutes(db: Db, { intel, enricher }: Services) {
   const router = Router();
 
   router.get('/', requireRole('viewer'), async (_req, res) => {
@@ -45,7 +47,7 @@ export function projectRoutes(db: Db, enricher: EnricherService) {
       report,
       importedBy: req.user!.sub,
     };
-    const result = await importScan(db, request).catch(explainBadReport);
+    const result = await importScan(db, intel, request).catch(explainBadReport);
     // Not awaited: the import is done, and the outside sources can be slow or down.
     void enricher.run();
     res.status(201).json(result);
@@ -54,10 +56,16 @@ export function projectRoutes(db: Db, enricher: EnricherService) {
   return router;
 }
 
+function importScan(db: Db, intel: IntelService, { source, ...request }: ImportRequest): Promise<ImportResult> {
+  return source === 'osv'
+    ? importLockfile(db, intel, { ...request, source })
+    : importReport(db, { ...request, source });
+}
+
 function requireDetectedSource(report: unknown): ScanSource {
   const source = detectSource(report);
   if (source) return source;
-  throw new HttpError(422, 'Could not tell which scanner produced this file. Choose npm audit, ZAP or Trivy.');
+  throw new HttpError(422, 'Could not tell which scanner produced this file. Choose the tool it came from.');
 }
 
 function explainDuplicateName(error: unknown): never {

@@ -27,7 +27,7 @@ flowchart LR
 | `apps/web` | Angular 22 host. SSR for public pages, client rendering behind sign-in. |
 | `apps/risk-summary` | React 19 remote, built as one ES module. |
 | `db/migrations` | Plain SQL, applied in order under a Postgres advisory lock. |
-| `samples` | Real-shaped reports from npm audit, OWASP ZAP and Trivy. |
+| `samples` | Real-shaped reports from npm audit, OWASP ZAP and Trivy, and a lockfile. |
 
 How the code inside each app is laid out is in [code-style.md](code-style.md).
 
@@ -46,6 +46,13 @@ How the code inside each app is laid out is in [code-style.md](code-style.md).
 6. In the background, the findings are marked with what is known about their
    exploitation (see below).
 
+### A package-lock.json
+
+A lockfile holds no findings, so `dependency-scan.service.ts` replaces step 3: list
+the packages that came from the public npm registry, ask OSV about them, and turn
+each advisory into a finding. If OSV does not answer in full, the import stops with
+a 503 and nothing is saved. See ADR 0006.
+
 ## Threat intelligence
 
 `/api/intel` answers from outside sources, for viewers and above:
@@ -59,8 +66,8 @@ How the code inside each app is laid out is in [code-style.md](code-style.md).
 The code is in `apps/api/src/intel`: one small client per source, a shared
 `SourceClient` for limits, retries and checks, and `IntelService`, which reads
 and fills the `intel_cache` table. Every answer carries `fetchedAt` and `stale`.
-OSV and GitHub have clients but no route. OSV matches npm advisories to CVEs; the
-GitHub client is not used yet. See ADR 0004.
+OSV and GitHub have clients but no route. OSV checks lockfiles and matches npm
+advisories to CVEs; the GitHub client is not used yet. See ADR 0004.
 
 The page is `apps/web/src/app/features/intel`, loaded only when it is opened. It
 is the one page that uses NgRx SignalStore. The other pages load one thing each,

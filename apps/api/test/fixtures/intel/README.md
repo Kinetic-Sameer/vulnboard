@@ -10,3 +10,6 @@ answer in GitHub's own
 
 `osv-samples.json` and `epss-samples.json` were recorded on 31 December 2026.
 They hold the answers for the findings in `samples/`.
+
+`osv-lockfile.json` was recorded on 1 January 2027. It holds OSV's answers for
+every public package in `samples/package-lock.sample.json`, keyed by package.

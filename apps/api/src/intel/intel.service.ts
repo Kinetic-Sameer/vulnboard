@@ -2,13 +2,14 @@ import type { Logger } from 'pino';
 import type { CveSearchResult, EpssScore, KevList, KevRanking } from '@vulnboard/contracts';
 import type { Db } from '../db/pool.js';
 import { chunk } from '../utils/arrays.js';
+import { mapConcurrently } from '../utils/concurrency.js';
 import { HttpError } from '../utils/errors.js';
 import { IntelCache, type CacheEntry } from './cache.js';
 import { EPSS_BATCH_SIZE, EpssClient } from './epss.js';
 import { GithubAdvisoryClient, type GithubAdvisory } from './github-advisories.js';
 import { KevClient, type KevCatalog } from './kev.js';
 import { NvdClient, type NvdSearch } from './nvd.js';
-import { OsvClient, type OsvVulnerability } from './osv.js';
+import { OSV_BATCH_SIZE, OsvClient, type OsvVulnerability, type PackageVersion } from './osv.js';
 import { SourceError, type ClientDeps } from './source-client.js';
 
 const HOUR = 3_600_000;
@@ -23,6 +24,7 @@ const GITHUB = { source: 'github-advisory:1', ttl: 24 * HOUR };
 
 const RANKED_CVES = 100;
 const EPSS_CONCURRENCY = 2;
+const OSV_CONCURRENCY = 8;
 
 interface Loaded<T> extends CacheEntry<T> {
   /** True when the source is down and this is the last good copy. */
@@ -118,16 +120,10 @@ export class IntelService {
   /** Fetches scores in batches and adds them to `known`. Returns the CVEs EPSS did not answer for. */
   private async refreshEpss(cves: string[], known: Map<string, CacheEntry<EpssScore | null>>): Promise<string[]> {
     const batches = chunk(cves, EPSS_BATCH_SIZE);
-    const unanswered: string[] = [];
-    const worker = async () => {
-      for (let batch = batches.shift(); batch; batch = batches.shift()) {
-        const answers = await this.fetchEpssBatch(batch);
-        if (!answers) unanswered.push(...batch);
-        for (const [cve, value] of answers ?? []) known.set(cve, { value, fetchedAt: new Date().toISOString() });
-      }
-    };
-    await Promise.all(Array.from({ length: EPSS_CONCURRENCY }, worker));
-    return unanswered;
+    const answers = await mapConcurrently(batches, EPSS_CONCURRENCY, (batch) => this.fetchEpssBatch(batch));
+    const fetchedAt = new Date().toISOString();
+    for (const [cve, value] of answers.flatMap((answer) => [...(answer ?? [])])) known.set(cve, { value, fetchedAt });
+    return batches.filter((_, index) => !answers[index]).flat();
   }
 
   /** Null when EPSS is down. A CVE that has no score yet is stored as null, so it is not asked for again. */
@@ -162,6 +158,27 @@ export class IntelService {
     return (await this.load(OSV, id, () => this.osv.vulnerability(id))).value;
   }
 
+  /** The advisories that apply to each npm package, in the same order as the packages. All of them, or it throws. */
+  async osvAdvisories(packages: PackageVersion[]): Promise<OsvVulnerability[][]> {
+    const idsByPackage = await this.queryOsv(packages);
+    const ids = [...new Set(idsByPackage.flat())];
+    const advisories = await mapConcurrently(ids, OSV_CONCURRENCY, (id) => this.osvVulnerability(id));
+    const advisoryById = new Map(ids.map((id, index) => [id, advisories[index]]));
+    return idsByPackage.map((packageIds) => packageIds.flatMap((id) => advisoryById.get(id) ?? []));
+  }
+
+  /** Not cached: a scan should know about today's advisories. */
+  private async queryOsv(packages: PackageVersion[]): Promise<string[][]> {
+    try {
+      const answers = [];
+      for (const batch of chunk(packages, OSV_BATCH_SIZE)) answers.push(...(await this.osv.query(batch)));
+      return answers;
+    } catch (error) {
+      this.logSourceFailure(error);
+      throw unavailable();
+    }
+  }
+
   async githubAdvisory(ghsaId: string): Promise<GithubAdvisory | null> {
     return (await this.load(GITHUB, ghsaId, () => this.github.advisory(ghsaId))).value;
   }
@@ -193,7 +210,7 @@ export class IntelService {
     } catch (err) {
       this.logSourceFailure(err);
       if (known) return { ...known, stale: true };
-      throw new HttpError(503, 'This threat intelligence source is not answering. Try again in a minute.');
+      throw unavailable();
     }
   }
 
@@ -203,6 +220,9 @@ export class IntelService {
     this.logger.warn({ source: err.source, status: err.status, reason: err.message }, 'Threat intel source failed');
   }
 }
+
+const unavailable = () =>
+  new HttpError(503, 'This threat intelligence source is not answering. Try again in a minute.');
 
 function isFresh(entry: CacheEntry<unknown> | undefined, ttl: number): boolean {
   return entry !== undefined && Date.now() - Date.parse(entry.fetchedAt) < ttl;

@@ -1,7 +1,14 @@
 import type { FindingStatus, ImportResult, ScanSource } from '@vulnboard/contracts';
 import { withTransaction, type Db, type DbClient } from '../db/pool.js';
 import { notFound } from '../utils/errors.js';
-import { fingerprint, parseReport, type NormalisedFinding } from '../importers/index.js';
+import {
+  fingerprint,
+  MAX_FINDINGS_PER_REPORT,
+  parseReport,
+  ReportFormatError,
+  type NormalisedFinding,
+  type ReportSource,
+} from '../importers/index.js';
 import { addEvent } from './finding-events.js';
 
 export interface ImportRequest {
@@ -14,16 +21,21 @@ export interface ImportRequest {
 
 type Outcome = 'created' | 'updated' | 'reopened';
 
+/** Imports a report that a scanner wrote. */
+export function importReport(db: Db, request: ImportRequest & { source: ReportSource }): Promise<ImportResult> {
+  return saveFindings(db, request, parseReport(request.source, request.report));
+}
+
 /**
- * Parses a scanner report and merges it into the project's findings.
+ * Merges findings into the project's.
  *
  * - New fingerprint: insert, with a due date from the SLA policy.
  * - Known and still open: refresh last_seen and the scanner's latest wording/score.
  * - Known but marked fixed: the issue is back, so reopen it and log that.
  * - Accepted risks and false positives stay closed: a human already decided.
  */
-export async function importScan(db: Db, request: ImportRequest): Promise<ImportResult> {
-  const parsed = parseReport(request.source, request.report);
+export async function saveFindings(db: Db, request: ImportRequest, parsed: NormalisedFinding[]): Promise<ImportResult> {
+  refuseIfTooMany(parsed.length);
 
   // One report can list the same issue twice (e.g. two npm paths to one
   // advisory). Collapse those first so the counts mean something.
@@ -38,6 +50,11 @@ export async function importScan(db: Db, request: ImportRequest): Promise<Import
     await tx.query('UPDATE scans SET created_count = $2 WHERE id = $1', [scanId, counts.created]);
     return { scanId, source: request.source, parsed: parsed.length, ...counts };
   });
+}
+
+function refuseIfTooMany(count: number): void {
+  if (count <= MAX_FINDINGS_PER_REPORT) return;
+  throw new ReportFormatError(`This report has ${count} findings; the limit is ${MAX_FINDINGS_PER_REPORT} per import.`);
 }
 
 async function startScan(tx: DbClient, request: ImportRequest, parsedCount: number): Promise<string> {
