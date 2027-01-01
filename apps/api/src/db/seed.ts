@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import type { ScanSource } from '@vulnboard/contracts';
+import type { ReportSource } from '../importers/index.js';
 import { createPool } from './pool.js';
 import { runMigrations } from './migrations.js';
 import { createProject } from '../services/projects.service.js';
 import { createUser } from '../services/users.service.js';
-import { importScan } from '../services/scans.service.js';
+import { importReport } from '../services/scans.service.js';
 
 /**
  * Demo data: three users (one per role), one project and the sample reports
@@ -27,7 +27,7 @@ if (!url || !password || password.length < 12) {
   process.exit(1);
 }
 
-const SAMPLE_REPORTS: [ScanSource, string][] = [
+const SAMPLE_REPORTS: [ReportSource, string][] = [
   ['npm-audit', 'npm-audit.json'],
   ['zap', 'zap-baseline.json'],
   ['trivy', 'trivy-image.json'],
@@ -63,7 +63,7 @@ async function addDemoData(password: string): Promise<void> {
 
   for (const [source, fileName] of SAMPLE_REPORTS) {
     const report = JSON.parse(await readFile(samples + fileName, 'utf8'));
-    const result = await importScan(db, { projectId: project.id, source, fileName, report, importedBy: admin.id });
+    const result = await importReport(db, { projectId: project.id, source, fileName, report, importedBy: admin.id });
     console.log(`${fileName}: ${result.created} findings`);
   }
   await addDemoHistory(admin.id);
