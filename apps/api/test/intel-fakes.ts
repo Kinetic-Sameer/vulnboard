@@ -51,6 +51,8 @@ export const recorded: Answer = (url, init) => {
     }
     case 'api.osv.dev':
       return url.pathname.endsWith('/querybatch') ? osvBatch(init) : osvAdvisory(url);
+    case 'api.pwnedpasswords.com':
+      return new Response(fixture('pwned-range').body);
     case 'services.nvd.nist.gov':
       if (url.searchParams.has('cveId')) return json(fixture('nvd-cve'));
       if (url.searchParams.get('keywordSearch') === 'path-to-regexp') return json(fixture('nvd-search-small'));

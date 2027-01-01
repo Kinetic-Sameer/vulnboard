@@ -9,6 +9,7 @@ import { checkOrigin } from './middleware/check-origin.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { limitApiCalls } from './middleware/rate-limits.js';
 import { readSession } from './middleware/session.js';
+import { PwnedPasswords } from './auth/pwned-passwords.js';
 import { TokenService } from './auth/tokens.js';
 import { HttpError } from './utils/errors.js';
 import { authRoutes } from './routes/auth.routes.js';
@@ -24,6 +25,7 @@ import { EnricherService } from './services/enricher.service.js';
 export interface Services {
   intel: IntelService;
   enricher: EnricherService;
+  pwnedPasswords: PwnedPasswords;
 }
 
 export function createServices(config: Config, db: Db, logger: Logger, outside: ClientDeps = { fetch }): Services {
@@ -31,7 +33,11 @@ export function createServices(config: Config, db: Db, logger: Logger, outside: 
     nvdApiKey: config.NVD_API_KEY,
     githubToken: config.GITHUB_TOKEN,
   });
-  return { intel, enricher: new EnricherService(db, intel, logger) };
+  return {
+    intel,
+    enricher: new EnricherService(db, intel, logger),
+    pwnedPasswords: new PwnedPasswords(logger, outside),
+  };
 }
 
 export function createApp(config: Config, db: Db, logger: Logger, services: Services) {
@@ -61,7 +67,7 @@ export function createApp(config: Config, db: Db, logger: Logger, services: Serv
   });
 
   app.use('/api', checkOrigin(config.appOrigins));
-  app.use('/api/auth', authRoutes(db, tokens, config.NODE_ENV === 'production'));
+  app.use('/api/auth', authRoutes(db, tokens, config, services.pwnedPasswords));
   app.use('/api/intel', intelRoutes(services.intel));
   app.use('/api/projects', projectRoutes(db, services));
   app.use('/api/findings', findingRoutes(db));

@@ -41,6 +41,15 @@ export const limitLogins = () =>
     message: 'Too many sign-in attempts. Try again in 15 minutes.',
   });
 
+/** Checking the current password is another way to guess it. */
+export const limitPasswordChanges = () =>
+  limitRequests({
+    windowMs: 15 * MINUTE_MS,
+    limit: 10,
+    keyGenerator: (req) => req.user!.sub,
+    message: 'Too many attempts to change your password. Try again in 15 minutes.',
+  });
+
 /** Every new CVE search spends some of the server's small NVD allowance. */
 export const limitSearches = () =>
   limitRequests({

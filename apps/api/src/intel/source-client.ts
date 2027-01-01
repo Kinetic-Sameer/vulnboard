@@ -26,6 +26,8 @@ export interface SourceOptions {
   budgetMs?: number;
   retries?: number;
   maxBytes?: number;
+  /** What the source answers with. */
+  format?: 'json' | 'text';
 }
 
 export interface ClientDeps {
@@ -44,8 +46,16 @@ const FIRST_DELAY_MS = 500;
 const PAUSE_MS = 30_000;
 const MAX_PAUSE_MS = 3_600_000;
 
-const DEFAULT_OPTIONS = { headers: {}, timeoutMs: 10_000, budgetMs: 20_000, retries: 2, maxBytes: 5_000_000 };
-const COMMON_HEADERS = { accept: 'application/json', 'user-agent': 'VulnBoard' };
+const DEFAULT_OPTIONS = {
+  headers: {},
+  timeoutMs: 10_000,
+  budgetMs: 20_000,
+  retries: 2,
+  maxBytes: 5_000_000,
+  format: 'json' as const,
+};
+const COMMON_HEADERS = { 'user-agent': 'VulnBoard' };
+const ACCEPT = { json: 'application/json', text: 'text/plain' };
 const JSON_CONTENT = { 'content-type': 'application/json' };
 
 /** A failure that may go away if we wait. */
@@ -56,7 +66,7 @@ interface TemporaryFailure {
 
 const isTemporary = (status: number) => status === 429 || status >= 500;
 
-/** Calls one outside JSON API with a rate limit, timeouts, retries and a checked response. */
+/** Calls one outside API with a rate limit, timeouts, retries and a checked response. */
 export class SourceClient {
   private readonly limiter: RateLimiter;
   private readonly wait: Sleep;
@@ -112,7 +122,7 @@ export class SourceClient {
     try {
       const res = await this.send(path, request, deadline);
       if (!res.ok) return await this.explainRefusal(res);
-      return { value: this.check(schema, await this.readJson(res)) };
+      return { value: this.check(schema, await this.readBody(res)) };
     } catch (error) {
       if (!(error instanceof SourceError)) return { failure: this.connectionFailure(error), retryAfterMs: 0 };
       // A page that is not what we expect will not fix itself in a second.
@@ -143,7 +153,7 @@ export class SourceClient {
   }
 
   private send(path: string, { query = {}, body }: RequestOptions, deadline: number): Promise<Response> {
-    const { baseUrl, headers, timeoutMs } = this.options;
+    const { baseUrl, headers, timeoutMs, format } = this.options;
     const url = new URL(baseUrl + path);
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
     const timeout = Math.max(1, Math.min(timeoutMs, deadline - this.now()));
@@ -153,11 +163,21 @@ export class SourceClient {
       // A redirect could lead to a host we did not choose, taking our key with it.
       redirect: 'error',
       signal: AbortSignal.timeout(timeout),
-      headers: { ...COMMON_HEADERS, ...(body === undefined ? {} : JSON_CONTENT), ...headers },
+      headers: { ...COMMON_HEADERS, accept: ACCEPT[format], ...(body === undefined ? {} : JSON_CONTENT), ...headers },
     });
   }
 
-  private async readJson(res: Response): Promise<unknown> {
+  private async readBody(res: Response): Promise<unknown> {
+    const text = await this.readText(res);
+    if (this.options.format === 'text') return text;
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw this.failure('answer is not JSON');
+    }
+  }
+
+  private async readText(res: Response): Promise<string> {
     const { maxBytes } = this.options;
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -166,15 +186,11 @@ export class SourceClient {
       if (size > maxBytes) throw this.failure(`answer is larger than ${maxBytes} bytes`);
       chunks.push(chunk);
     }
-    try {
-      return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    } catch {
-      throw this.failure('answer is not JSON');
-    }
+    return Buffer.concat(chunks).toString('utf8');
   }
 
-  private check<T extends z.ZodType>(schema: T, json: unknown): z.infer<T> {
-    const parsed = schema.safeParse(json);
+  private check<T extends z.ZodType>(schema: T, answer: unknown): z.infer<T> {
+    const parsed = schema.safeParse(answer);
     if (parsed.success) return parsed.data;
     const issue = parsed.error.issues[0];
     throw this.failure(`unexpected answer at ${issue?.path.join('.')}: ${issue?.message}`);

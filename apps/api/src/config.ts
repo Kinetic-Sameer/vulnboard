@@ -20,6 +20,11 @@ const schema = z.object({
   // Both optional: they only raise the limits of the outside sources.
   NVD_API_KEY: optionalKey,
   GITHUB_TOKEN: optionalKey,
+  // The public demo: everyone shares the same accounts, so nobody may change a password.
+  DEMO_MODE: z
+    .string()
+    .optional()
+    .transform((value) => value === 'true'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 

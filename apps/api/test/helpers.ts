@@ -4,7 +4,7 @@ import { pino } from 'pino';
 import request from 'supertest';
 import type { Role } from '@vulnboard/contracts';
 import { createApp, createServices } from '../src/app.js';
-import { loadConfig } from '../src/config.js';
+import { loadConfig, type Config } from '../src/config.js';
 import { createPool, type Db } from '../src/db/pool.js';
 import { runMigrations } from '../src/db/migrations.js';
 import { createProject } from '../src/services/projects.service.js';
@@ -28,8 +28,8 @@ const offline: ClientDeps = {
 };
 
 /** Fresh schema, three users, one project and a Supertest agent factory. */
-export async function setupTestApp(outside: ClientDeps = offline) {
-  const config = loadConfig();
+export async function setupTestApp(outside: ClientDeps = offline, settings: Partial<Config> = {}) {
+  const config = { ...loadConfig(), ...settings };
   // The next line wipes the schema, so only ever run it against a test database.
   const dbName = new URL(config.DATABASE_URL).pathname.slice(1);
   if (!dbName.endsWith('_test')) {
