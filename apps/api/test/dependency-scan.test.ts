@@ -94,4 +94,18 @@ describe('importing a package-lock.json', () => {
     expect(res.body.error).toContain('no packages from the public npm registry');
     expect(outside.calls).toHaveLength(0);
   });
+
+  it('gets through more advisories than our own rate limit allows, on a second try', async () => {
+    const ids = Array.from({ length: 350 }, (_, index) => `GHSA-test-${index}`);
+    outside.answer = (url, init) => {
+      if (url.pathname === '/v1/querybatch') return json({ results: [{ vulns: ids.map((id) => ({ id })) }] });
+      if (url.host === 'api.osv.dev') return json({ id: decodeURIComponent(url.pathname.split('/').at(-1)!) });
+      return recorded(url, init);
+    };
+    const resolved = 'https://registry.npmjs.org/old/-/old-1.0.0.tgz';
+    const report = { lockfileVersion: 3, packages: { 'node_modules/old': { version: '1.0.0', resolved } } };
+    expect((await importLockfile(report)).status).toBe(503);
+    outside.advance(60_000);
+    expect((await importLockfile(report)).body).toMatchObject({ created: 350 });
+  });
 });
