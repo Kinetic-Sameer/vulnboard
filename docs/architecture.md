@@ -14,7 +14,7 @@ flowchart LR
   r2 --> static[("risk-summary.js<br/>React remote")]
   r3 --> web["Angular SSR server<br/>(nonce CSP)"]
   api --> db[("PostgreSQL 16")]
-  api --> intel["CISA KEV, NVD, EPSS,<br/>OSV, GitHub advisories"]
+  api --> intel["CISA KEV, NVD, EPSS,<br/>OSV, GitHub advisories,<br/>Pwned Passwords"]
   web -. "browser loads remote at runtime" .-> static
 ```
 
@@ -93,6 +93,12 @@ waits for it, and a source that is down only delays the marks. See ADR 0005.
 first, then the highest EPSS score, then severity. `GET /api/summary` counts the
 open exploited findings.
 
+## Fix guidance
+
+`constants/weakness-guide.ts` in the web app holds advice for each CWE. The "How to
+fix" panel on a finding looks its CWE up there, and the public `/weaknesses` page lists
+all of it. The page is the only prerendered one (ADR 0001).
+
 ## Finding lifecycle
 
 ```mermaid
@@ -130,3 +136,5 @@ flag so the API never works that out in application code.
   that changes state.
 - Roles: `viewer` < `triager` < `admin`, checked per route.
 - Login is rate limited (10 attempts per 15 minutes per IP).
+- `POST /api/auth/password` changes a password. It needs the current one, refuses
+  breached ones and is off in the public demo. See ADR 0007.
