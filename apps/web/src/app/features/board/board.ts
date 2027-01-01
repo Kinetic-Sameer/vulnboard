@@ -22,6 +22,7 @@ import { ProjectsService } from '../../services/projects.service';
 import { SessionService } from '../../services/session.service';
 import { RelativeTimePipe } from '../../pipes/relative-time.pipe';
 import { StatusLabelPipe } from '../../pipes/status-label.pipe';
+import { ExploitabilityBadges } from '../../components/exploitability-badges';
 import { SeverityBadge } from '../../components/severity-badge';
 
 export const BOARD_COLUMNS: readonly FindingStatus[] = ['new', 'triaged', 'in_progress', 'fixed'];
@@ -44,6 +45,7 @@ function matchesSearch(card: Finding, searchText: string): boolean {
     CdkDropList,
     CdkDrag,
     SeverityBadge,
+    ExploitabilityBadges,
     StatusLabelPipe,
     RelativeTimePipe,
   ],
@@ -58,12 +60,19 @@ export class BoardPage {
   protected readonly columns = BOARD_COLUMNS;
   protected readonly boardMoves = boardMoves;
 
+  protected readonly sort = signal<'severity' | 'exploitability'>('severity');
+
   protected readonly source = httpResource<Page<Finding>>(() => {
     const projectId = this.projects.current()?.id;
     return projectId
       ? {
           url: '/api/findings',
-          params: { projectId, status: BOARD_COLUMNS.join(','), sort: 'severity', pageSize: 200 },
+          params: {
+            projectId,
+            status: BOARD_COLUMNS.join(','),
+            sort: this.sort(),
+            pageSize: 200,
+          },
         }
       : undefined;
   });
@@ -71,16 +80,22 @@ export class BoardPage {
   /** Local copy so moves show instantly; it resets whenever the server data reloads. */
   protected readonly cards = linkedSignal(() => this.source.value()?.items ?? []);
   protected readonly search = signal('');
+  protected readonly exploitedOnly = signal(false);
   protected readonly message = signal<{ kind: 'error' | 'info'; text: string } | null>(null);
 
-  protected readonly byColumn = computed(() => {
+  private readonly visibleCards = computed(() => {
     const searchText = this.search().trim().toLowerCase();
+    const matching = this.cards().filter((card) => matchesSearch(card, searchText));
+    return this.exploitedOnly()
+      ? matching.filter((card) => card.exploitability.exploited)
+      : matching;
+  });
+
+  protected readonly byColumn = computed(() => {
     const groups = Object.fromEntries(
       this.columns.map((column) => [column, [] as Finding[]]),
     ) as Record<FindingStatus, Finding[]>;
-    for (const card of this.cards()) {
-      if (matchesSearch(card, searchText)) groups[card.status]?.push(card);
-    }
+    for (const card of this.visibleCards()) groups[card.status]?.push(card);
     return groups;
   });
 

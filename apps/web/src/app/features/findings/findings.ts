@@ -7,6 +7,7 @@ import { SEVERITY_LABELS, STATUS_LABELS } from '../../constants/labels';
 import { RelativeTimePipe } from '../../pipes/relative-time.pipe';
 import { SourceLabelPipe } from '../../pipes/source-label.pipe';
 import { StatusLabelPipe } from '../../pipes/status-label.pipe';
+import { ExploitabilityBadges } from '../../components/exploitability-badges';
 import { SeverityBadge } from '../../components/severity-badge';
 import { definedParams, splitList } from '../../utils/query-params';
 
@@ -18,7 +19,14 @@ const PAGE_SIZE = 25;
  */
 @Component({
   selector: 'vb-findings',
-  imports: [RouterLink, SeverityBadge, StatusLabelPipe, SourceLabelPipe, RelativeTimePipe],
+  imports: [
+    RouterLink,
+    SeverityBadge,
+    ExploitabilityBadges,
+    StatusLabelPipe,
+    SourceLabelPipe,
+    RelativeTimePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './findings.html',
   styleUrl: './findings.scss',
@@ -28,6 +36,7 @@ export class FindingsPage {
   readonly status = input<string>();
   readonly severity = input<string>();
   readonly overdue = input<string>();
+  readonly exploited = input<string>();
   readonly q = input<string>();
   readonly sort = input<string>();
   readonly page = input<string>();
@@ -59,6 +68,7 @@ export class FindingsPage {
       status: this.status(),
       severity: this.severity(),
       overdue: this.overdue() === 'true' ? 'true' : null,
+      exploited: this.exploited() === 'true' ? 'true' : null,
       q: this.q(),
     }),
   );
@@ -69,7 +79,7 @@ export class FindingsPage {
   });
 
   protected readonly hasFilters = computed(() =>
-    [this.status(), this.severity(), this.overdue(), this.q()].some(Boolean),
+    [this.status(), this.severity(), this.overdue(), this.exploited(), this.q()].some(Boolean),
   );
 
   protected toggle(param: 'status' | 'severity', value: string): void {
@@ -78,6 +88,10 @@ export class FindingsPage {
       ? current.filter((selected) => selected !== value)
       : [...current, value];
     this.setParams({ [param]: next.join(',') || null });
+  }
+
+  protected toggleOnly(param: 'overdue' | 'exploited'): void {
+    this.setParams({ [param]: this[param]() === 'true' ? null : 'true' });
   }
 
   protected setParams(params: Record<string, string | null>): void {

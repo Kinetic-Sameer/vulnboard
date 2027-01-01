@@ -51,12 +51,16 @@
     </fieldset>
     <div class="row">
       <label class="chip" [class.on]="overdue() === 'true'">
+        <input type="checkbox" [checked]="overdue() === 'true'" (change)="toggleOnly('overdue')" />
+        Overdue only
+      </label>
+      <label class="chip" [class.on]="exploited() === 'true'">
         <input
           type="checkbox"
-          [checked]="overdue() === 'true'"
-          (change)="setParams({ overdue: overdue() === 'true' ? null : 'true' })"
+          [checked]="exploited() === 'true'"
+          (change)="toggleOnly('exploited')"
         />
-        Overdue only
+        Exploited only
       </label>
       <label class="sort">
         Sort by
@@ -65,6 +69,7 @@
           (change)="setParams({ sort: $any($event.target).value })"
         >
           <option value="severity">Severity</option>
+          <option value="exploitability">Exploitability</option>
           <option value="due">Due date</option>
           <option value="recent">Last seen</option>
         </select>
@@ -99,6 +104,7 @@
               <div class="sub mono">
                 {{ finding.source | sourceLabel }} | {{ finding.component ?? finding.location }}
               </div>
+              <vb-exploitability [exploitability]="finding.exploitability" />
             </td>
             <td>{{ finding.status | statusLabel }}</td>
             <td>{{ finding.assignee?.name ?? '-' }}</td>

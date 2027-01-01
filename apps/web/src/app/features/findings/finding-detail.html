@@ -15,6 +15,7 @@
         @if (details.overdue) {
           <span class="late">Overdue</span>
         }
+        <vb-exploitability [exploitability]="details.exploitability" />
       </div>
       <h1>{{ details.title }}</h1>
     </header>
@@ -31,6 +32,19 @@
             @if (details.cve) {
               <dt>CVE</dt>
               <dd class="mono">{{ details.cve }}</dd>
+            }
+            @if (details.exploitability.exploited) {
+              <dt>Exploited</dt>
+              <dd>
+                Yes, listed by CISA.
+                @if (details.exploitability.ransomware) {
+                  Used in ransomware campaigns.
+                }
+              </dd>
+            }
+            @if (details.exploitability.epssPercentile; as percentile) {
+              <dt>EPSS</dt>
+              <dd>Scores the same as or higher than {{ percentile | percent: '1.0-1' }} of CVEs</dd>
             }
             @if (cweUrl(); as url) {
               <dt>Weakness</dt>
