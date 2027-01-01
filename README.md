@@ -11,9 +11,10 @@ development can take a full product.
 Many teams run a scanner in CI and then do nothing with the
 output, because each run produces the same 200 lines again and nobody can tell
 what is new. VulnBoard takes reports from **npm audit**, **OWASP ZAP** and
-**Trivy**, turns them into one list of findings per project, and remembers them
-between scans. A finding that disappears and comes back is reopened, not
-duplicated. Each one has an owner, a status and a due date set by its severity.
+**Trivy**, or an npm lockfile, turns them into one list of findings per project,
+and remembers them between scans. A finding that disappears and comes back is
+reopened, not duplicated. Each one has an owner, a status and a due date set by
+its severity.
 
 The overview panel is a separate **React** app loaded into the **Angular** host
 at runtime, the way it would be inside a larger portal.
@@ -22,6 +23,8 @@ at runtime, the way it would be inside a larger portal.
 
 - **Import** a JSON report by drag and drop. The tool is detected from the file
   shape. You get created / updated / reopened counts back.
+- **Scan a lockfile**: drop in a `package-lock.json` and its packages are checked
+  against OSV. No scanner needed, and private package names are never sent.
 - **De-duplicate** by a fingerprint of tool, rule, component and location, so
   re-running the same scan changes nothing.
 - **Triage** on a board (drag and drop, or a keyboard-friendly select) or in a
@@ -89,6 +92,7 @@ behind the main choices in [docs/decisions](docs/decisions):
 3. [The risk summary is a React micro-frontend](docs/decisions/0003-micro-frontends.md)
 4. [Threat intelligence goes through the API, with a cache](docs/decisions/0004-threat-intel-proxy-and-cache.md)
 5. [Findings are marked as exploited after the import, not during it](docs/decisions/0005-exploitability-enrichment.md)
+6. [A lockfile is checked against OSV during the import](docs/decisions/0006-lockfile-scan.md)
 
 ## Security
 
@@ -239,6 +243,7 @@ issue and one pull request a day.
   and a CI check that keeps them that way.
 - **Day 4:** Findings show whether they are known to be exploited and how likely
   that is, with a filter, a sort order and a count on the overview.
+- **Day 5:** Import a `package-lock.json`, checked against OSV.
 
 ## Licence
 
