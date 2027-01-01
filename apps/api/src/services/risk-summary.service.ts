@@ -7,17 +7,17 @@ const IN_PROJECT = '($1::uuid IS NULL OR project_id = $1)';
 
 /** Counts for one project, or for all of them when `projectId` is null. */
 export async function riskSummary(db: Db, projectId: string | null): Promise<RiskSummary> {
-  const [bySeverity, byStatus, deadlines, medianDaysToFix] = await Promise.all([
+  const [bySeverity, byStatus, urgent, medianDaysToFix] = await Promise.all([
     countOpenBySeverity(db, projectId),
     countByStatus(db, projectId),
-    countDeadlines(db, projectId),
+    countUrgent(db, projectId),
     findMedianDaysToFix(db, projectId),
   ]);
   return {
     projectId,
     bySeverity,
     byStatus,
-    ...deadlines,
+    ...urgent,
     medianDaysToFix,
     generatedAt: new Date().toISOString(),
   };
@@ -40,10 +40,13 @@ async function countByStatus(db: Db, projectId: string | null): Promise<RiskSumm
   return toCounts(STATUSES, rows);
 }
 
-async function countDeadlines(db: Db, projectId: string | null): Promise<Pick<RiskSummary, 'overdue' | 'dueThisWeek'>> {
-  const { rows } = await db.query<{ overdue: number; dueThisWeek: number }>(
+type UrgentCounts = Pick<RiskSummary, 'overdue' | 'dueThisWeek' | 'exploited'>;
+
+async function countUrgent(db: Db, projectId: string | null): Promise<UrgentCounts> {
+  const { rows } = await db.query<UrgentCounts>(
     `SELECT count(*) FILTER (WHERE due_at < now())::int AS overdue,
-            count(*) FILTER (WHERE due_at >= now() AND due_at < now() + interval '7 days')::int AS "dueThisWeek"
+            count(*) FILTER (WHERE due_at >= now() AND due_at < now() + interval '7 days')::int AS "dueThisWeek",
+            count(*) FILTER (WHERE kev_listed)::int AS exploited
        FROM findings
       WHERE ${IN_PROJECT} AND ${IS_OPEN}`,
     [projectId],

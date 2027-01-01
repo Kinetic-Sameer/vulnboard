@@ -44,8 +44,16 @@ export const recorded: Answer = (url) => {
       return json(fixture('kev'));
     case 'api.first.org': {
       const wanted = new Set(url.searchParams.get('cve')!.split(','));
-      const all = fixture('epss');
-      return json({ ...all, data: all.data.filter((d: { cve: string }) => wanted.has(d.cve)) });
+      const all = [...fixture('epss').data, ...fixture('epss-samples').data];
+      // Some CVEs are in both recordings.
+      const data = [...new Map(all.map((score) => [score.cve, score])).values()];
+      return json({ data: data.filter((score) => wanted.has(score.cve)) });
+    }
+    case 'api.osv.dev': {
+      const id = url.pathname.split('/').at(-1);
+      const advisory = fixture('osv-samples').find((sample: { id: string }) => sample.id === id);
+      if (!advisory) throw new Error(`No fixture for ${url}`);
+      return json(advisory);
     }
     case 'services.nvd.nist.gov':
       if (url.searchParams.has('cveId')) return json(fixture('nvd-cve'));

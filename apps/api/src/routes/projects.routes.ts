@@ -5,6 +5,7 @@ import type { Db } from '../db/pool.js';
 import { ReportFormatError } from '../importers/index.js';
 import { requireRole } from '../middleware/session.js';
 import { createProject, listProjects } from '../services/projects.service.js';
+import type { EnricherService } from '../services/enricher.service.js';
 import { importScan, type ImportRequest } from '../services/scans.service.js';
 import { HttpError } from '../utils/errors.js';
 import { parse, uuid } from '../utils/validate.js';
@@ -22,7 +23,7 @@ const importBody = z.object({
 
 const UNIQUE_VIOLATION = '23505';
 
-export function projectRoutes(db: Db) {
+export function projectRoutes(db: Db, enricher: EnricherService) {
   const router = Router();
 
   router.get('/', requireRole('viewer'), async (_req, res) => {
@@ -44,7 +45,10 @@ export function projectRoutes(db: Db) {
       report,
       importedBy: req.user!.sub,
     };
-    res.status(201).json(await importScan(db, request).catch(explainBadReport));
+    const result = await importScan(db, request).catch(explainBadReport);
+    // Not awaited: the import is done, and the outside sources can be slow or down.
+    void enricher.run();
+    res.status(201).json(result);
   });
 
   return router;

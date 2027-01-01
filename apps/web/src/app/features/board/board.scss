@@ -1,9 +1,31 @@
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.check,
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.check input,
+.sort select {
+  width: auto;
+}
+
 .search input {
   width: 300px;
   max-width: 100%;
 }
 
 .columns {
+  // Keeps the hidden labels inside, so they scroll with the cards and do not widen the page.
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(240px, 1fr));
   gap: 14px;

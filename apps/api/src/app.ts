@@ -19,15 +19,24 @@ import { summaryRoutes } from './routes/summary.routes.js';
 import { userRoutes } from './routes/users.routes.js';
 import { IntelService } from './intel/intel.service.js';
 import type { ClientDeps } from './intel/source-client.js';
+import { EnricherService } from './services/enricher.service.js';
 
-export function createApp(config: Config, db: Db, logger: Logger, outside: ClientDeps = { fetch }) {
-  const app = express();
-  const tokens = new TokenService(config.JWT_SECRET, config.SESSION_HOURS);
+export interface Services {
+  intel: IntelService;
+  enricher: EnricherService;
+}
 
+export function createServices(config: Config, db: Db, logger: Logger, outside: ClientDeps = { fetch }): Services {
   const intel = new IntelService(db, logger, outside, {
     nvdApiKey: config.NVD_API_KEY,
     githubToken: config.GITHUB_TOKEN,
   });
+  return { intel, enricher: new EnricherService(db, intel, logger) };
+}
+
+export function createApp(config: Config, db: Db, logger: Logger, { intel, enricher }: Services) {
+  const app = express();
+  const tokens = new TokenService(config.JWT_SECRET, config.SESSION_HOURS);
 
   app.disable('x-powered-by');
   // The API sits behind nginx in Docker; trust exactly one proxy hop for req.ip.
@@ -54,7 +63,7 @@ export function createApp(config: Config, db: Db, logger: Logger, outside: Clien
   app.use('/api', checkOrigin(config.appOrigins));
   app.use('/api/auth', authRoutes(db, tokens, config.NODE_ENV === 'production'));
   app.use('/api/intel', intelRoutes(intel));
-  app.use('/api/projects', projectRoutes(db));
+  app.use('/api/projects', projectRoutes(db, enricher));
   app.use('/api/findings', findingRoutes(db));
   app.use('/api/summary', summaryRoutes(db));
   app.use('/api/users', userRoutes(db));

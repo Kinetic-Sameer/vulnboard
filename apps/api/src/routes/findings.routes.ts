@@ -6,17 +6,20 @@ import { requireRole } from '../middleware/session.js';
 import { getFinding, listFindings, updateFinding } from '../services/findings.service.js';
 import { csv, parse, uuid } from '../utils/validate.js';
 
+const flag = z
+  .enum(['true', 'false'])
+  .transform((value) => value === 'true')
+  .optional();
+
 const listQuery = z.object({
   projectId: uuid.optional(),
   status: z.preprocess(csv, z.array(z.enum(STATUSES)).optional()),
   severity: z.preprocess(csv, z.array(z.enum(SEVERITIES)).optional()),
   assigneeId: uuid.optional(),
-  overdue: z
-    .enum(['true', 'false'])
-    .transform((value) => value === 'true')
-    .optional(),
+  overdue: flag,
+  exploited: flag,
   q: z.string().trim().max(100).optional(),
-  sort: z.enum(['severity', 'due', 'recent']).default('severity'),
+  sort: z.enum(['severity', 'exploitability', 'due', 'recent']).default('severity'),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });

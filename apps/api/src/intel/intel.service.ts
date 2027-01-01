@@ -87,14 +87,20 @@ export class IntelService {
     const items = newest.map((entry) => ({ ...entry, epss: epss.scores.get(entry.cve) ?? null }));
     // The sort is stable, so CVEs with no score stay newest first at the end.
     items.sort((a, b) => (b.epss?.score ?? -1) - (a.epss?.score ?? -1));
-    return { catalogVersion: value.version, items, fetchedAt, stale: stale || epss.stale, epssMissing: epss.missing };
+    return {
+      catalogVersion: value.version,
+      items,
+      fetchedAt,
+      stale: stale || epss.stale,
+      epssMissing: epss.missing.size > 0,
+    };
   }
 
   /**
-   * EPSS scores by CVE. `missing` means the source is down and at least one CVE
-   * has no stored answer; a CVE that EPSS has simply not scored does not count.
+   * EPSS scores by CVE. `missing` holds the CVEs we have no answer for because the
+   * source is down; a CVE that EPSS has simply not scored is not in it.
    */
-  async epssScores(cves: string[]): Promise<{ scores: Map<string, EpssScore>; stale: boolean; missing: boolean }> {
+  async epssScores(cves: string[]): Promise<{ scores: Map<string, EpssScore>; stale: boolean; missing: Set<string> }> {
     const wanted = [...new Set(cves)];
     const known = await this.cache.getMany<EpssScore | null>(EPSS.source, wanted);
     const outdated = wanted.filter((cve) => !isFresh(known.get(cve), EPSS.ttl));
@@ -105,7 +111,7 @@ export class IntelService {
     return {
       scores,
       stale: unanswered.some((cve) => known.has(cve)),
-      missing: unanswered.some((cve) => !known.has(cve)),
+      missing: new Set(unanswered.filter((cve) => !known.has(cve))),
     };
   }
 

@@ -29,6 +29,14 @@
         <span class="label">Past their SLA</span>
         <span class="value" [class.bad]="risk.overdue > 0">{{ risk.overdue }}</span>
       </a>
+      <a
+        class="tile card"
+        routerLink="../findings"
+        [queryParams]="{ exploited: 'true', status: 'new,triaged,in_progress' }"
+      >
+        <span class="label">Known exploited</span>
+        <span class="value" [class.bad]="risk.exploited > 0">{{ risk.exploited }}</span>
+      </a>
       <div class="tile card">
         <span class="label">Due in the next 7 days</span>
         <span class="value">{{ risk.dueThisWeek }}</span>

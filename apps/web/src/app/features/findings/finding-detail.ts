@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { DatePipe } from '@angular/common';
+import { DatePipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -16,6 +16,7 @@ import { SessionService } from '../../services/session.service';
 import { RelativeTimePipe } from '../../pipes/relative-time.pipe';
 import { SourceLabelPipe } from '../../pipes/source-label.pipe';
 import { StatusLabelPipe } from '../../pipes/status-label.pipe';
+import { ExploitabilityBadges } from '../../components/exploitability-badges';
 import { SeverityBadge } from '../../components/severity-badge';
 
 @Component({
@@ -25,6 +26,8 @@ import { SeverityBadge } from '../../components/severity-badge';
     FormsModule,
     DatePipe,
     SeverityBadge,
+    ExploitabilityBadges,
+    PercentPipe,
     StatusLabelPipe,
     SourceLabelPipe,
     RelativeTimePipe,

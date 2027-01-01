@@ -4,7 +4,7 @@
  * Entries and fields we do not read are cut to keep the files small. Nothing else is changed.
  * The tests never call the network, so run this only when a source changes its format.
  */
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 type Json = Record<string, any>;
 
@@ -61,3 +61,19 @@ await save(
     ],
   }),
 );
+
+// The findings in samples/: which CVE each npm advisory is, and the EPSS score of every CVE.
+const sample = async (name: string) =>
+  JSON.stringify(JSON.parse(await readFile(new URL(`../../../samples/${name}`, import.meta.url), 'utf8')));
+const advisories = [...new Set((await sample('npm-audit.json')).match(/GHSA(-[a-z0-9]{4}){3}/g))];
+const resolved = [];
+for (const id of advisories) {
+  const { summary, aliases } = await get(`https://api.osv.dev/v1/vulns/${id}`);
+  resolved.push({ id, summary, aliases });
+}
+await save('osv-samples', resolved);
+const sampleCves = new Set([
+  ...(await sample('trivy-image.json')).match(/CVE-\d{4}-\d{4,}/g)!,
+  ...resolved.flatMap((v) => v.aliases as string[]).filter((alias) => alias.startsWith('CVE-')),
+]);
+await save('epss-samples', await get(`https://api.first.org/data/v1/epss?cve=${[...sampleCves].join(',')}`));

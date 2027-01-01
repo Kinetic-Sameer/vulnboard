@@ -29,6 +29,9 @@ at runtime, the way it would be inside a larger portal.
   accepting a risk needs a written reason.
 - **Track SLAs**: critical 7 days, high 30, medium 90, low 180. Overdue
   findings are flagged on the overview, the board and the table.
+- **See what is being exploited**: findings in CISA's catalogue of exploited
+  vulnerabilities carry a badge, and each CVE shows its chance of exploitation
+  (EPSS). Filter or sort by it on the board and in the table.
 - **Threat intelligence** on its own page: the newest entries in CISA's Known
   Exploited Vulnerabilities catalogue, a CVE search, and exploited CVEs ranked by
   how likely they are to be exploited again.
@@ -85,6 +88,7 @@ behind the main choices in [docs/decisions](docs/decisions):
 2. [De-duplicate findings by fingerprint](docs/decisions/0002-fingerprint-dedupe.md)
 3. [The risk summary is a React micro-frontend](docs/decisions/0003-micro-frontends.md)
 4. [Threat intelligence goes through the API, with a cache](docs/decisions/0004-threat-intel-proxy-and-cache.md)
+5. [Findings are marked as exploited after the import, not during it](docs/decisions/0005-exploitability-enrichment.md)
 
 ## Security
 
@@ -233,6 +237,8 @@ issue and one pull request a day.
   vulnerabilities, and a ranking by chance of exploitation.
 - **Readability:** Folders by role in every app, shorter functions, clearer names,
   and a CI check that keeps them that way.
+- **Day 4:** Findings show whether they are known to be exploited and how likely
+  that is, with a filter, a sort order and a count on the overview.
 
 ## Licence
 

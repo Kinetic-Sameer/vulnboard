@@ -17,15 +17,21 @@ export interface FindingQuery {
   severity?: Severity[];
   assigneeId?: string;
   overdue?: boolean;
+  /** Only findings in CISA's catalogue of exploited vulnerabilities. */
+  exploited?: boolean;
   q?: string;
-  sort: 'severity' | 'due' | 'recent';
+  sort: 'severity' | 'exploitability' | 'due' | 'recent';
   page: number;
   pageSize: number;
 }
 
+// severity is a Postgres enum declared critical -> info, so ASC puts critical first.
+const MOST_SEVERE_FIRST = 'severity ASC, cvss_score DESC NULLS LAST, due_at ASC NULLS LAST, id';
+
 const ORDER_BY: Record<FindingQuery['sort'], string> = {
-  // severity is a Postgres enum declared critical -> info, so ASC puts critical first.
-  severity: 'severity ASC, cvss_score DESC NULLS LAST, due_at ASC NULLS LAST, id',
+  severity: MOST_SEVERE_FIRST,
+  // Exploited already, then most likely to be.
+  exploitability: `kev_listed DESC, epss_score DESC NULLS LAST, ${MOST_SEVERE_FIRST}`,
   due: 'due_at ASC NULLS LAST, severity ASC, id',
   recent: 'last_seen DESC, id',
 };
@@ -59,6 +65,7 @@ function toFilter(query: FindingQuery): Filter {
   filter.addIf(query.severity?.length, 'severity = ANY(?::severity[])', query.severity);
   filter.addIf(query.assigneeId, 'assignee_id = ?', query.assigneeId);
   filter.addIf(query.overdue, 'overdue = ?', true);
+  filter.addIf(query.exploited, 'kev_listed = ?', true);
   if (query.q) {
     filter.add('(title ILIKE ? OR component ILIKE ? OR cve ILIKE ? OR rule_id ILIKE ?)', likePattern(query.q));
   }

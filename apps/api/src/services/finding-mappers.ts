@@ -24,6 +24,11 @@ export interface FindingRow {
   due_at: string | null;
   resolved_at: string | null;
   overdue: boolean;
+  kev_listed: boolean;
+  kev_ransomware: boolean;
+  epss_score: number | null;
+  epss_percentile: number | null;
+  enriched_at: string | null;
 }
 
 export function toFinding(row: FindingRow): Finding {
@@ -48,6 +53,13 @@ export function toFinding(row: FindingRow): Finding {
     dueAt: row.due_at,
     resolvedAt: row.resolved_at,
     overdue: row.overdue,
+    exploitability: {
+      exploited: row.kev_listed,
+      ransomware: row.kev_ransomware,
+      epssScore: row.epss_score,
+      epssPercentile: row.epss_percentile,
+      checkedAt: row.enriched_at,
+    },
   };
 }
 

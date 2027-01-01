@@ -9,15 +9,32 @@
         }
       </p>
     </div>
-    <label class="search">
-      <span class="sr-only">Filter cards</span>
-      <input
-        type="search"
-        placeholder="Filter by title, package or CVE"
-        [value]="search()"
-        (input)="search.set($any($event.target).value)"
-      />
-    </label>
+    <div class="tools">
+      <label class="search">
+        <span class="sr-only">Filter cards</span>
+        <input
+          type="search"
+          placeholder="Filter by title, package or CVE"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="exploitedOnly()"
+          (change)="exploitedOnly.set($any($event.target).checked)"
+        />
+        Exploited only
+      </label>
+      <label class="sort">
+        Sort by
+        <select [value]="sort()" (change)="sort.set($any($event.target).value)">
+          <option value="severity">Severity</option>
+          <option value="exploitability">Exploitability</option>
+        </select>
+      </label>
+    </div>
   </div>
 
   @if (message(); as notice) {
@@ -58,6 +75,7 @@
               </div>
               <a class="title" [routerLink]="['../findings', card.id]">{{ card.title }}</a>
               <p class="meta mono">{{ card.component ?? card.location }}</p>
+              <vb-exploitability [exploitability]="card.exploitability" />
               <div class="row foot">
                 <span class="muted">
                   {{ card.assignee?.name ?? 'Unassigned' }}
