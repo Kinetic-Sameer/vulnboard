@@ -21,7 +21,8 @@
       />
       <strong>Drop a JSON report here, or click to choose one</strong>
       <span class="muted"
-        >npm audit --json, ZAP traditional JSON or trivy --format json. Up to 5 MB.</span
+        >npm audit --json, ZAP traditional JSON, trivy --format json or a package-lock.json. Up to
+        5&nbsp;MB.</span
       >
     </label>
 
@@ -46,6 +47,12 @@
             }
           </select>
         </label>
+        @if (source() === 'osv') {
+          <p class="muted">
+            The names and versions of packages from the public npm registry are checked with
+            OSV.dev. Packages from anywhere else are skipped, and their names stay here.
+          </p>
+        }
         <button
           class="btn primary"
           type="button"
@@ -72,6 +79,18 @@
               <b>{{ imported.reopened }}</b> previously fixed and now back, so reopened
             </li>
           }
+          @if (imported.packages; as packages) {
+            <li>
+              <b>{{ packages.checked }}</b> {{ packages.checked === 1 ? 'package' : 'packages' }}
+              checked
+            </li>
+            @if (packages.skipped) {
+              <li>
+                <b>{{ packages.skipped }}</b> not checked, because the lockfile does not show
+                {{ packages.skipped === 1 ? 'it comes' : 'they come' }} from the public npm registry
+              </li>
+            }
+          }
         </ul>
         <a class="btn" routerLink="../board">Go to the board</a>
       </section>
@@ -82,6 +101,7 @@
       <pre><code>npm audit --json &gt; npm-audit.json
 trivy fs --format json --output trivy.json .
 docker run -t zaproxy/zap-stable zap-baseline.py -t https://your-site -J zap.json</code></pre>
+      <p>A package-lock.json from npm 7 or later can be imported as it is.</p>
     </details>
   }
 </div>
