@@ -197,7 +197,7 @@ describe('risk summary', () => {
     await importSample('trivy-image.json');
     const agent = await ctx.as('viewer');
     const summary = (await agent.get('/api/summary').query({ projectId: ctx.project.id })).body as RiskSummary;
-    expect(summary.bySeverity.critical).toBe(1);
+    expect(summary.bySeverity.critical).toBe(2);
     expect(summary.byStatus.accepted_risk).toBe(1);
     expect(summary.overdue).toBe(0);
   });

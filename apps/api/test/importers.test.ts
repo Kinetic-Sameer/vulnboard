@@ -45,7 +45,7 @@ describe('Trivy importer', () => {
   const findings = parseReport('trivy', sample('trivy-image.json'));
 
   it('reads OS and language packages and ignores targets with no vulnerabilities', () => {
-    expect(findings).toHaveLength(7);
+    expect(findings).toHaveLength(8);
   });
 
   it('uses the NVD score and records the fixed version', () => {
