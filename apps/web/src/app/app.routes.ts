@@ -13,6 +13,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((module) => module.LoginPage),
   },
   {
+    path: 'weaknesses',
+    title: 'Weakness guide | VulnBoard',
+    loadComponent: () =>
+      import('./features/weaknesses/weaknesses').then((module) => module.WeaknessesPage),
+  },
+  {
     path: 'app',
     canActivate: [signedInGuard],
     loadComponent: () => import('./features/shell/shell').then((module) => module.Shell),
@@ -51,6 +57,12 @@ export const routes: Routes = [
         title: 'Import a scan | VulnBoard',
         loadComponent: () =>
           import('./features/import/import-scan').then((module) => module.ImportScanPage),
+      },
+      {
+        path: 'account',
+        title: 'Your account | VulnBoard',
+        loadComponent: () =>
+          import('./features/account/account').then((module) => module.AccountPage),
       },
     ],
   },

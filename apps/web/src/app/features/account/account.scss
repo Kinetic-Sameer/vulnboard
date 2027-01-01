@@ -1,0 +1,15 @@
+form {
+  max-width: 460px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.rules {
+  margin-top: -6px;
+  font-size: 0.85rem;
+}
+
+button {
+  justify-self: start;
+}

@@ -40,7 +40,7 @@
 
     @if (session.user(); as user) {
       <span class="user">
-        {{ user.name }}
+        <a routerLink="account">{{ user.name }}</a>
         <span class="role">{{ user.role }}</span>
       </span>
     }
