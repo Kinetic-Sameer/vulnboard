@@ -1,0 +1,32 @@
+[
+  {
+    "id": "GHSA-jr5f-v2jv-69x6",
+    "summary": "axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL",
+    "aliases": ["CVE-2025-27152"]
+  },
+  {
+    "id": "GHSA-pxg6-pf52-xh8x",
+    "summary": "cookie accepts cookie name, path, and domain with out of bounds characters",
+    "aliases": ["CVE-2024-47764"]
+  },
+  {
+    "id": "GHSA-rhx6-c78j-4q9w",
+    "summary": "path-to-regexp contains a ReDoS",
+    "aliases": ["CVE-2024-52798"]
+  },
+  {
+    "id": "GHSA-952p-6rrq-rcjv",
+    "summary": "Regular Expression Denial of Service (ReDoS) in micromatch",
+    "aliases": ["CVE-2024-4067"]
+  },
+  {
+    "id": "GHSA-hjrf-2m68-5959",
+    "summary": "jsonwebtoken's insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC",
+    "aliases": ["CVE-2022-23541"]
+  },
+  {
+    "id": "GHSA-3h5v-q93c-6h6q",
+    "summary": "ws affected by a DoS when handling a request with many HTTP headers",
+    "aliases": ["CVE-2024-37890"]
+  }
+]
